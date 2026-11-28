@@ -1,0 +1,29 @@
+{
+  "name": "codename",
+  "version": "0.1.0",
+  "description": "Release codenames in the team's format.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "files": [
+    "plugin.json",
+    ".claude-plugin",
+    ".cursor-plugin",
+    "skills",
+    "extensions",
+    "mcp.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
