@@ -59,12 +59,12 @@ export function help(): string {
 }
 
 register('clients', {
-  summary: 'show which client CLIs are installed and runnable',
+  summary: 'show which client CLIs are on PATH',
   usage: 'clients',
   async run(o, io) {
     const found = detectAll(o.clients ?? CLIENTS, io.env);
     emit(o, io, found, () => found.map((d) =>
-      `${d.client.padEnd(7)} ${d.state.padEnd(8)} ${d.version ?? d.problem ?? ''}${d.bin ? `  (${d.bin})` : ''}`).join('\n'));
+      `${d.client.padEnd(7)} ${d.found ? d.bin : '-'}`).join('\n'));
     return 0;
   },
 });

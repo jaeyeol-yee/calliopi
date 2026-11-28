@@ -1,6 +1,5 @@
-// Find each client's CLI and its configuration home. A CLI can be on PATH yet fail to run (for
-// example a version-manager shim with no version selected); that counts as `broken`, not present.
-import { spawnSync } from 'node:child_process';
+// Find each client's CLI (a PATH lookup, like `which`) and its configuration home. Whether the CLI
+// actually runs shows when a command calls it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,11 +17,9 @@ const BINARIES: Record<Client, { names: string[]; env: string }> = {
 
 export type Detected = {
   client: Client;
-  /** `ok`: runs; `broken`: found but `--version` failed; `missing`: not found. */
-  state: 'ok' | 'broken' | 'missing';
+  /** On PATH (or set through the override env var). */
+  found: boolean;
   bin?: string;
-  version?: string;
-  problem?: string;
   /** Where the client keeps its user configuration. */
   home: string;
 };
@@ -50,18 +47,9 @@ export function which(name: string, env: Env = process.env): string | undefined 
 }
 
 export function detect(client: Client, env: Env = process.env): Detected {
-  const home = clientHome(client, env);
   const spec = BINARIES[client];
   const bin = env[spec.env] || spec.names.map((n) => which(n, env)).find(Boolean);
-  if (!bin) return { client, state: 'missing', home };
-  const r = spawnSync(bin, ['--version'], { env: env as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 20_000 });
-  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim();
-  if (r.status !== 0 || r.error) {
-    const problem = (r.error?.message ?? out.split('\n')[0] ?? `exit ${r.status}`).slice(0, 200);
-    return { client, state: 'broken', bin, home, problem };
-  }
-  const version = out.split('\n')[0]!.replace(/^(codex-cli|cursor-agent)\s+/, '').replace(/\s*\(.*\)$/, '').trim();
-  return { client, state: 'ok', bin, version, home };
+  return { client, found: Boolean(bin), bin, home: clientHome(client, env) };
 }
 
 export function detectAll(clients: readonly Client[] = CLIENTS, env: Env = process.env): Detected[] {

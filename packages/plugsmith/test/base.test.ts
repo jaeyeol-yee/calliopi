@@ -20,16 +20,13 @@ test('parseArgs splits command, path and options', () => {
   assert.deepEqual(words(`create "my plugin" --with 'a b'`), ['create', 'my plugin', '--with', 'a b']);
 });
 
-test('detect: missing, broken and working CLIs', () => {
+test('detect: PATH lookup and env override', () => {
   const bin = tmp();
-  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\necho "2.1.0 (Claude Code)"\n', { mode: 0o755 });
-  fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\necho "No version is set for shim: codex" >&2; exit 1\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\n', { mode: 0o755 });
   const env = { PATH: bin, HOME: bin };
-  assert.equal(detect('pi', env).state, 'missing');
-  assert.deepEqual({ ...detect('claude', env), bin: undefined }, { client: 'claude', state: 'ok', bin: undefined, version: '2.1.0', home: path.join(bin, '.claude') });
-  const codex = detect('codex', env);
-  assert.equal(codex.state, 'broken');
-  assert.match(codex.problem!, /No version is set/);
+  assert.equal(detect('pi', env).found, false);
+  assert.deepEqual(detect('claude', env), { client: 'claude', found: true, bin: path.join(bin, 'claude'), home: path.join(bin, '.claude') });
+  assert.equal(detect('pi', { ...env, PLUGSMITH_PI_BIN: '/opt/pi' }).bin, '/opt/pi');
   assert.equal(clientHome('pi', { HOME: '/h', PI_CODING_AGENT_DIR: '/x' }), '/x');
   assert.equal(clientHome('codex', { HOME: '/h' }), '/h/.codex');
 });
@@ -59,5 +56,5 @@ test('main: help, unknown command, clients --json', async () => {
   assert.equal(await main(['nope'], c), 2);
   const j = io(tmp(), { PATH: '' });
   assert.equal(await main(['clients', '--json'], j), 0);
-  assert.deepEqual(JSON.parse(j.stdout[0]!).map((d: any) => d.state), ['missing', 'missing', 'missing', 'missing']);
+  assert.deepEqual(JSON.parse(j.stdout[0]!).map((d: any) => d.found), [false, false, false, false]);
 });
