@@ -46,7 +46,7 @@ const tuiModeArg = () => {
 
 export default function (pi: ExtensionAPI) {
   let config = loadConfig();
-  const slot = new FooterSlot((c) => c instanceof FooterComponent);
+  const slot = new FooterSlot(FooterComponent as never);
   const run = capture();
   const parents = new Map<string, string>();
   let ctx: ExtensionContext | undefined;
@@ -97,7 +97,7 @@ export default function (pi: ExtensionAPI) {
 
   const start = (c: ExtensionContext) => {
     ctx = c;
-    slot.mount(c.ui as never);
+    slot.mount(c.ui);
     void checkLocal();
     clearInterval(localTimer);
     (localTimer = setInterval(() => void checkLocal(), LOCAL_CHECK_MS)).unref();
