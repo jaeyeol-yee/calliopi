@@ -48,7 +48,7 @@ test('grading follows Claude: with-only Skill graders, weights, regex modes', as
   assert.equal(calls[1]!.input.file_path, `${root}/skills/hello/SKILL.md`);
   const outcome = { work: root, created: ['out/a.txt'], mockCalls: [], trace: { last: 'HELLO', calls, lines: [], turns: 2, cost: 0 } };
   const two = await gradeRun(c, outcome, { twoArm: true, pluginServers: new Set() });
-  assert.equal(two.verdicts.find((v) => v.grader === 'skill')!.scored, false);
+  assert.equal(two.verdicts.find((v) => v.name === 'skill')!.scored, false);
   assert.equal(two.score, 1);
   const without = await gradeRun(c, { ...outcome, created: [], trace: { ...outcome.trace, last: 'hi', calls: [] } }, { twoArm: true, pluginServers: new Set() });
   assert.equal(without.score, 2 / 5); // only "never" (weight 2) of said, file, order, never
@@ -119,7 +119,11 @@ test('eval runs the suite in Pi with and without the plugin (scripted model)', {
   const pi = out.results[0];
   const greet = pi.cases[0];
   assert.equal(greet.aggregates.score, 1, JSON.stringify(greet.arms.with[0]));
-  assert.equal(greet.arms.with[0].graders.find((g: any) => g.grader === 'skill').passed, true);
+  assert.equal(greet.arms.with[0].graders.find((g: any) => g.name === 'skill').passed, true);
+  // The script does the same in both arms, so the baseline scores the same: Δ 0.
+  assert.equal(greet.aggregates.scoreWithout, 1);
+  assert.equal(greet.aggregates.delta, 0);
+  assert.equal(pi.aggregates.overallPassRate, 1);
   assert.equal(greet.arms.without.length, 1);
   assert.ok(fs.existsSync(path.join(out.outDir, 'pi.json')));
   assert.equal(code, 0);
@@ -136,3 +140,4 @@ test('eval: no cases, dry run, Bash needs confirmation', async () => {
   assert.equal(await main(['eval', '--client', 'pi', '--allow-tools', 'Bash'], b), 1);
   assert.equal(b.asked.length, 1);
 });
+

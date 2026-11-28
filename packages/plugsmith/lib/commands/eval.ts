@@ -14,11 +14,14 @@ import { piJudge } from '#lib/eval/judge.ts';
 import type { Options } from '#lib/args.ts';
 import type { Json } from '#lib/model.ts';
 
-type ArmRun = { score: number; error: string | null; aborted?: Json; graders: Verdict[]; turns: number; costUsd: number; ms: number };
-type CaseResult = { name: string; error?: string; notes: string[]; arms: { with: ArmRun[]; without?: ArmRun[] }; aggregates: { score: number; withoutScore?: number; delta?: number; passed: boolean } };
-export type ClientResult = { client: Client; schemaVersion: 1; partial: boolean; cases: CaseResult[]; aggregates: { overallScore: number; casesPassed: number; casesTotal: number; meanDelta?: number }; costUsd: number; durationSeconds: number; note?: string };
+// Field names follow Claude's aggregate-result.json (schemaVersion 1) so the same scripts read both.
+type ArmRun = { score: number; passed: boolean; turns: number; costUsd: number; durationSeconds: number; startedAt: string; error: string | null; aborted?: Json; graders: Verdict[] };
+type CaseResult = { name: string; error?: string; notes: string[]; arms: { with: ArmRun[]; without?: ArmRun[] }; aggregates: { score: number; passRate: number; scoreWithout?: number; passRateWithout?: number; delta?: number; passed: boolean } };
+export type ClientResult = { client: Client; schemaVersion: 1; startedAt: string; durationSeconds: number; costUsd: number; partial: boolean; partialReason?: string; cases: CaseResult[]; aggregates: { casesTotal: number; casesPassed: number; overallScore: number; overallPassRate: number; meanDelta?: number }; note?: string };
 
 const flag = (o: Options, k: string) => typeof o.flags[k] === 'string' ? o.flags[k] as string : undefined;
+/** Model names differ per client (sonnet, anthropic/claude-sonnet-5-5, gpt-…): --<client>-model wins over --model. */
+const modelFor = (o: Options, c: Client) => flag(o, `${c}-model`) ?? flag(o, 'model');
 const list = (o: Options, k: string) => (flag(o, k) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** Unsupported or partly supported fields, said once per case. */
@@ -46,31 +49,33 @@ async function runClient(client: Exclude<Client, 'claude'>, cases: Case[], o: Op
   for (const c of cases) {
     const notes = caseNotes(c, client);
     if (c.errors.length || c.historyFile) {
-      results.push({ name: c.name, error: c.errors.join('; ') || 'history_file', notes, arms: { with: [] }, aggregates: { score: 0, passed: false } });
+      results.push({ name: c.name, error: c.errors.join('; ') || 'history_file', notes, arms: { with: [] }, aggregates: { score: 0, passRate: 0, passed: false } });
       continue;
     }
     const arms: CaseResult['arms'] = { with: [], ...(twoArm ? { without: [] } : {}) };
     for (const arm of twoArm ? [true, false] : [true]) {
       for (let i = 0; i < (runsOverride ?? c.runs); i++) {
         if (cost >= maxCost) { partial = true; break; }
+        const startedAt = new Date().toISOString();
         const r = await runCase(client, c, arm, opts, evalRoot);
         cost += r.trace.cost;
         const failed = Boolean(r.aborted) || /api|auth|model error/i.test(r.error ?? '');
         const g = failed ? { score: 0, verdicts: [] as Verdict[] } : await gradeRun(c, r, { twoArm, pluginServers: servers, judge });
-        (arm ? arms.with : arms.without!).push({ score: g.score, error: r.error ?? null, ...(r.aborted ? { aborted: r.aborted } : {}), graders: g.verdicts, turns: r.trace.turns, costUsd: r.trace.cost, ms: r.ms });
+        (arm ? arms.with : arms.without!).push({ score: g.score, passed: g.score >= threshold, turns: r.trace.turns, costUsd: r.trace.cost, durationSeconds: Math.round(r.ms / 1000), startedAt, error: r.error ?? null, ...(r.aborted ? { aborted: r.aborted } : {}), graders: g.verdicts });
         if (!o.flags['keep-temp']) fs.rmSync(r.work, { recursive: true, force: true });
       }
     }
     const score = mean(arms.with.map((r) => r.score));
-    const withoutScore = arms.without?.length ? mean(arms.without.map((r) => r.score)) : undefined;
-    results.push({ name: c.name, notes, arms, aggregates: { score, ...(withoutScore !== undefined ? { withoutScore, delta: score - withoutScore } : {}), passed: score >= threshold } });
+    const passRate = mean(arms.with.map((r) => r.passed ? 1 : 0));
+    const without = arms.without?.length ? { scoreWithout: mean(arms.without.map((r) => r.score)), passRateWithout: mean(arms.without.map((r) => r.passed ? 1 : 0)) } : undefined;
+    results.push({ name: c.name, notes, arms, aggregates: { score, passRate, ...(without ? { ...without, delta: score - without.scoreWithout } : {}), passed: score >= threshold } });
   }
   const scored = results.filter((r) => !r.error);
   const deltas = scored.map((r) => r.aggregates.delta).filter((d): d is number => d !== undefined);
   return {
-    client, schemaVersion: 1, partial, cases: results,
-    aggregates: { overallScore: mean(scored.map((r) => r.aggregates.score)), casesPassed: results.filter((r) => r.aggregates.passed).length, casesTotal: results.length, ...(deltas.length ? { meanDelta: mean(deltas) } : {}) },
-    costUsd: cost, durationSeconds: Math.round((Date.now() - started) / 1000),
+    client, schemaVersion: 1, startedAt: new Date(started).toISOString(), durationSeconds: Math.round((Date.now() - started) / 1000), costUsd: cost,
+    partial, ...(partial ? { partialReason: 'cost_ceiling' } : {}), cases: results,
+    aggregates: { casesTotal: results.length, casesPassed: results.filter((r) => r.aggregates.passed).length, overallScore: mean(scored.map((r) => r.aggregates.score)), overallPassRate: mean(scored.map((r) => r.aggregates.passRate)), ...(deltas.length ? { meanDelta: mean(deltas) } : {}) },
     ...(client === 'cursor' ? { note: 'Cursor: with-arm only, using the copy plugsmith install put in ~/.cursor/plugins/local' } : {}),
   };
 }
@@ -79,14 +84,18 @@ async function runClient(client: Exclude<Client, 'claude'>, cases: Case[], o: Op
 function runClaude(root: string, o: Options, env: NodeJS.ProcessEnv, out: string): { code: number; result?: Json; note?: string } {
   const d = detect('claude', env);
   if (!d.found) return { code: 1, note: 'claude not on PATH' };
-  const pass = ['case', 'runs', 'threshold', 'judge-model', 'model', 'ablation', 'eval-dir', 'max-cost-usd', 'concurrency'].flatMap((k) => flag(o, k) ? [`--${k}`, flag(o, k)!] : []);
+  const pass = ['case', 'runs', 'threshold', 'judge-model', 'ablation', 'eval-dir', 'max-cost-usd', 'concurrency'].flatMap((k) => flag(o, k) ? [`--${k}`, flag(o, k)!] : []);
+  const model = modelFor(o, 'claude');
+  if (model) pass.push('--model', model);
   const tags = list(o, 'tag').flatMap((t) => ['--tag', t]);
   const allow = list(o, 'allow-tools');
   const bools = ['scaffold', 'trust-plugin', 'no-publish'].filter((k) => o.flags[k]).map((k) => `--${k}`);
   const args = ['plugin', 'eval', root, '--json', out, ...pass, ...tags, ...bools, ...(allow.length ? ['--allow-tools', ...allow] : [])];
   const r = spawnSync(d.bin!, args, { env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
   const result = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : undefined;
-  return { code: r.status ?? 1, result, note: result ? undefined : (r.stderr || r.stdout).trim().split('\n').slice(-2).join(' ') };
+  const text = JSON.stringify(result ?? '') + (r.stderr ?? '');
+  const keyNote = env.ANTHROPIC_API_KEY && /Invalid API key/.test(text) ? 'ANTHROPIC_API_KEY is set and claude uses it before your login; unset it to use the login' : undefined;
+  return { code: r.status ?? 1, result, note: keyNote ?? (result ? undefined : (r.stderr || r.stdout).trim().split('\n').slice(-2).join(' ')) };
 }
 
 function summary(r: ClientResult): string {
@@ -94,7 +103,7 @@ function summary(r: ClientResult): string {
     if (c.error) return `  ${c.name.padEnd(28)} error: ${c.error}`;
     const a = c.aggregates;
     const errs = c.arms.with.filter((x) => x.error).length;
-    return `  ${c.name.padEnd(28)} WITH ${a.score.toFixed(2)}${a.withoutScore !== undefined ? `  W/OUT ${a.withoutScore.toFixed(2)}  Δ ${a.delta! >= 0 ? '+' : ''}${a.delta!.toFixed(2)}` : ''}  ${a.passed ? 'pass' : 'FAIL'}${errs ? `  (${errs} run error(s): ${c.arms.with.find((x) => x.error)!.error})` : ''}${c.notes.length ? `\n${c.notes.map((n) => `      · ${n}`).join('\n')}` : ''}`;
+    return `  ${c.name.padEnd(28)} WITH ${a.score.toFixed(2)}${a.scoreWithout !== undefined ? `  W/OUT ${a.scoreWithout.toFixed(2)}  Δ ${a.delta! >= 0 ? '+' : ''}${a.delta!.toFixed(2)}` : ''}  ${a.passed ? 'pass' : 'FAIL'}${errs ? `  (${errs} run error(s): ${c.arms.with.find((x) => x.error)!.error})` : ''}${c.notes.length ? `\n${c.notes.map((n) => `      · ${n}`).join('\n')}` : ''}`;
   });
   const a = r.aggregates;
   return [`${r.client}: ${a.casesPassed}/${a.casesTotal} cases passed, score ${a.overallScore.toFixed(2)}${a.meanDelta !== undefined ? `, mean Δ ${a.meanDelta >= 0 ? '+' : ''}${a.meanDelta.toFixed(2)}` : ''}, $${r.costUsd.toFixed(4)}, ${r.durationSeconds}s${r.partial ? ' (partial: cost ceiling)' : ''}`, ...rows, ...(r.note ? [`  · ${r.note}`] : [])].join('\n');
@@ -102,7 +111,7 @@ function summary(r: ClientResult): string {
 
 register('eval', {
   summary: 'run the Claude Code eval suite (evals/) in each client: claude plugin eval for Claude, plugsmith for Pi, Codex, Cursor',
-  usage: 'eval [path] [--client …] [--case glob] [--tag t] [--runs n] [--threshold x] [--model m] [--judge-model m] [--allow-tools Bash,Write] [--ablation none] [--scaffold] [--max-cost-usd n] [--yes]',
+  usage: 'eval [path] [--client …] [--case glob] [--tag t] [--runs n] [--threshold x] [--model m] [--pi-model m] [--claude-model m] [--codex-model m] [--cursor-model m] [--judge-model m] [--allow-tools Bash,Write] [--ablation none] [--scaffold] [--max-cost-usd n] [--yes]',
   async run(o, io) {
     const root = target(o, io);
     const p = readPlugin(root);
@@ -128,13 +137,13 @@ register('eval', {
       }
       const name = nameFor(p, client) ?? path.basename(root);
       const extra = typeof o.flags['pi-extension'] === 'string' ? [path.resolve(io.cwd, o.flags['pi-extension'] as string)] : [];
-      const r = await runClient(client, cases, o, { env: io.env, plugin: p, pluginName: name, allowTools: allow, model: flag(o, 'model'), scaffold: Boolean(o.flags.scaffold), piExtensions: extra }, dir);
+      const r = await runClient(client, cases, o, { env: io.env, plugin: p, pluginName: name, allowTools: allow, model: modelFor(o, client), scaffold: Boolean(o.flags.scaffold), piExtensions: extra }, dir);
       fs.writeFileSync(path.join(outDir, `${client}.json`), `${JSON.stringify(r, null, 2)}\n`);
       all.push(r);
       if (r.cases.some((c) => !c.aggregates.passed)) failed = true;
     }
     emit(o, io, { results: all, outDir }, () => [
-      ...all.map((r) => 'schemaVersion' in r ? summary(r) : `claude: ${r.result ? `${r.result.aggregates?.casesPassed}/${r.result.aggregates?.casesTotal} cases passed, score ${Number(r.result.aggregates?.overallScore ?? 0).toFixed(2)}` : `claude plugin eval failed: ${r.note}`}`),
+      ...all.map((r) => 'schemaVersion' in r ? summary(r) : `claude: ${r.result ? `${r.result.aggregates?.casesPassed}/${r.result.aggregates?.casesTotal} cases passed, score ${Number(r.result.aggregates?.overallScore ?? 0).toFixed(2)}${r.result.aggregates?.meanDelta !== undefined ? `, mean Δ ${Number(r.result.aggregates.meanDelta).toFixed(2)}` : ''}, $${Number(r.result.costUsd ?? 0).toFixed(4)}` : 'claude plugin eval failed'}${r.note ? ` — ${r.note}` : ''}`),
       `results: ${outDir}`,
     ].join('\n'));
     return failed ? 1 : 0;

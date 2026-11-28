@@ -6,7 +6,8 @@ import type { Case, Grader } from '#lib/eval/suite.ts';
 import type { Call, Trace } from '#lib/eval/transcript.ts';
 
 export type Outcome = { work: string; created: string[]; trace: Trace; mockCalls: string[] };
-export type Verdict = { grader: string; passed: boolean; scored: boolean; detail?: string };
+/** Field names as in Claude's aggregate-result.json. */
+export type Verdict = { name: string; passed: boolean; weight: number; withOnly: boolean; scored: boolean; explanation?: string };
 export type Judge = (criteria: string, subject: string, baseline?: string) => Promise<boolean>;
 
 /** JS regex from a Claude pattern; `flags` as given, `(?i)` is not supported there either. */
@@ -84,7 +85,7 @@ export async function gradeRun(c: Case, o: Outcome, opts: { twoArm: boolean; plu
   for (const g of c.graders) {
     const r = await gradeOne(g, o, opts.judge, c.dir);
     const scored = !skip.has(g.name);
-    verdicts.push({ grader: g.name, passed: r.passed, scored, detail: r.detail });
+    verdicts.push({ name: g.name, passed: r.passed, weight: g.weight, withOnly: excluded.includes(g), scored, ...(r.detail ? { explanation: r.detail } : {}) });
     if (scored) { total += g.weight; if (r.passed) got += g.weight; }
   }
   return { score: total ? got / total : 0, verdicts };
