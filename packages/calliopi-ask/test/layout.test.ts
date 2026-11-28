@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fromXml, parseXml } from '#lib/layout/xml.ts';
 import { fromNodes } from '#lib/layout/nodes.ts';
-import { check, clean, normalize, skeleton, texts } from '#lib/layout/tree.ts';
+import { asContainer, check, clean, normalize, skeleton, texts } from '#lib/layout/tree.ts';
 import { readRequest } from '#lib/request.ts';
 
 const DASH_XML = `<row>
@@ -69,7 +69,8 @@ test('check: limits and required content', () => {
   const m = check(t).map((p) => p.message);
   assert.ok(m.some((x) => /needs at least one <item>/.test(x)));
   assert.ok(m.some((x) => /every table row needs 1 cells/.test(x)));
-  assert.match(check(fromXml('<text>a</text>').tree!)[0]!.message, /outermost element must be <row> or <col>/);
+  assert.deepEqual(check(asContainer(fromXml('<table><tr><th>a</th></tr></table>').tree!)), []);
+  assert.deepEqual(fromXml('<row><placeholder align="center">x</placeholder></row>').problems, []);
   const deep = '<row>'.repeat(7) + '<text>a</text>' + '</row>'.repeat(7);
   assert.ok(check(fromXml(deep).tree!).some((p) => /nested 7 deep/.test(p.message)));
 });

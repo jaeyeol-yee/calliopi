@@ -16,8 +16,8 @@ export type FlatNode = {
 
 const FIELDS: Record<string, string[]> = {
   row: ['flex', 'gap', 'title', 'border'], col: ['flex', 'gap', 'title', 'border'],
-  text: ['flex', 'text', 'style', 'align'], list: ['flex', 'items', 'ordered'], table: ['flex', 'columns', 'rows'],
-  field: ['flex', 'label', 'text'], button: ['flex', 'text'], input: ['flex', 'text'], placeholder: ['flex', 'text', 'height'],
+  text: ['flex', 'text', 'style', 'align'], list: ['flex', 'items', 'ordered', 'align'], table: ['flex', 'columns', 'rows'],
+  field: ['flex', 'label', 'text'], button: ['flex', 'text', 'align'], input: ['flex', 'text'], placeholder: ['flex', 'text', 'height', 'align'],
   divider: [], spacer: ['height'],
 };
 const COMMON = new Set(['id', 'parent', 'type']);
@@ -66,7 +66,7 @@ export function fromNodes(input: unknown): { tree?: Node; problems: Problem[] } 
     up.node.children.push(node);
   }
   // A cycle leaves nodes unreachable from the root.
-  if (roots.length !== 1) problems.push({ at: 'nodes', message: roots.length ? `${roots.length} nodes have no parent; exactly one (the outermost row or col) may` : 'no node without a parent; the outermost row or col has parent null' });
+  if (roots.length !== 1) problems.push({ at: 'nodes', message: roots.length ? `${roots.length} nodes have no parent; exactly one (the outermost node) may` : 'no node without a parent; the outermost node has parent null' });
   const seen = new Set<Node>();
   const reach = (n: Node) => { if (seen.has(n)) return; seen.add(n); n.children?.forEach(reach); };
   if (roots[0]) reach(roots[0]);

@@ -59,7 +59,6 @@ export const enumText = (k: keyof typeof ENUMS) => ENUMS[k].join(', ');
 export function check(root: Node): Problem[] {
   const out: Problem[] = [];
   const p = (n: Node, message: string) => out.push({ at: n.at, message });
-  if (!(CONTAINERS as readonly string[]).includes(root.kind)) p(root, `the outermost element must be <row> or <col>, not <${root.kind}>`);
   let count = 0, chars = 0;
   const len = (n: Node, what: string, s: string | undefined, max: number) => {
     if (s === undefined) return;
@@ -104,6 +103,11 @@ export function check(root: Node): Problem[] {
   if (count > LIMITS.nodes) p(root, `${count} elements; at most ${LIMITS.nodes}`);
   if (chars > LIMITS.chars) p(root, `${chars} characters of text; at most ${LIMITS.chars}`);
   return out;
+}
+
+/** A preview may be a single element; anything but a row or col is taken as a col holding it. */
+export function asContainer(root: Node): Node {
+  return (CONTAINERS as readonly string[]).includes(root.kind) ? root : { kind: 'col', at: root.at, children: [root] };
 }
 
 /** A short canonical form: kinds, nesting, flex and titles. Used to compare layouts. */

@@ -2,7 +2,7 @@
 // parameter schema uses only objects, arrays, strings, numbers, booleans and enums: no recursion,
 // no oneOf, so every provider accepts it. Everything else is checked here, the same for every model.
 import { Type, type TSchema } from 'typebox';
-import { check, normalize, type Node, type Problem } from '#lib/layout/tree.ts';
+import { asContainer, check, normalize, type Node, type Problem } from '#lib/layout/tree.ts';
 import { fromXml } from '#lib/layout/xml.ts';
 import { fromNodes } from '#lib/layout/nodes.ts';
 
@@ -65,17 +65,19 @@ const COMMON_GUIDE = [
 ];
 
 const XML_GUIDE = [
-  'preview is XML with one outermost <row> or <col>:',
+  'preview is XML with one outermost element, usually a <row> or <col>:',
   '  <row> / <col> (attributes flex, gap, title, border) hold other elements side by side / top to bottom.',
   '  <text style="title|muted|accent|strong" align="left|center|right">words</text>, <list><item>…</item></list>, <table><tr><th>…</th></tr><tr><td>…</td></tr></table>,',
+  '  align also works on <list>, <button> and <placeholder>.',
   '  <field label="Price">9,900</field>, <button>Save</button>, <input>Email</input>, <placeholder height="3">chart</placeholder>, <divider/>, <spacer size="1"/>.',
   'Example: <row><col flex="1" title="Nav"><list><item>Home</item><item>Reports</item></list></col><col flex="3"><text style="title">Active users 1,284</text><placeholder>line chart</placeholder></col></row>',
 ];
 
 const JSON_GUIDE = [
-  'preview is {"nodes": [...]}, a flat list; each node has id, type and parent (the id of the row/col holding it; null for the one outermost row or col). Siblings appear in list order.',
+  'preview is {"nodes": [...]}, a flat list; each node has id, type and parent (the id of the row/col holding it; null for the one outermost node, usually a row or col). Siblings appear in list order.',
   '  type row / col (fields flex, gap, title, border) holds other nodes side by side / top to bottom.',
   '  text (text, style title|muted|accent|strong, align left|center|right), list (items), table (columns, rows), field (label, text), button (text), input (text), placeholder (text, height), divider, spacer (height).',
+  '  align also works on list, button and placeholder.',
   'Example: {"nodes":[{"id":"r","parent":null,"type":"row"},{"id":"nav","parent":"r","type":"col","flex":1,"title":"Nav"},{"id":"l","parent":"nav","type":"list","items":["Home","Reports"]},{"id":"m","parent":"r","type":"col","flex":3},{"id":"t","parent":"m","type":"text","text":"Active users 1,284","style":"title"},{"id":"c","parent":"m","type":"placeholder","text":"line chart"}]}',
 ];
 
@@ -116,9 +118,10 @@ export function readRequest(params: any, format: PreviewFormat): { questions?: Q
         const built = format === 'xml'
           ? (typeof o.preview === 'string' ? fromXml(o.preview) : { problems: [{ at: '', message: 'preview must be an XML string' }] })
           : fromNodes(o.preview);
-        const all = [...built.problems, ...(built.tree && !built.problems.length ? check(built.tree) : [])];
+        const tree = built.tree && asContainer(built.tree);
+        const all = [...built.problems, ...(tree && !built.problems.length ? check(tree) : [])];
         for (const x of all) p(`${oat}.preview${x.at ? ` ${x.at}` : ''}`, x.message);
-        if (built.tree && !all.length) opt.preview = normalize(built.tree);
+        if (tree && !all.length) opt.preview = normalize(tree);
       }
       options.push(opt);
     }

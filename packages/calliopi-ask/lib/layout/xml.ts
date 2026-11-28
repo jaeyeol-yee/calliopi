@@ -78,8 +78,8 @@ export function parseXml(src: string): El {
 
 const ATTRS: Record<string, string[]> = {
   row: ['flex', 'gap', 'title', 'border'], col: ['flex', 'gap', 'title', 'border'],
-  text: ['flex', 'style', 'align'], list: ['flex', 'ordered'], table: ['flex'], field: ['flex', 'label'],
-  button: ['flex'], input: ['flex'], placeholder: ['flex', 'height'], divider: [], spacer: ['size'],
+  text: ['flex', 'style', 'align'], list: ['flex', 'ordered', 'align'], table: ['flex'], field: ['flex', 'label'],
+  button: ['flex', 'align'], input: ['flex'], placeholder: ['flex', 'height', 'align'], divider: [], spacer: ['size'],
 };
 
 const textOf = (e: El) => e.children.filter((c): c is string => typeof c === 'string').join('').replace(/\s+/g, ' ').trim();
