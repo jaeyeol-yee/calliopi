@@ -141,3 +141,14 @@ test('eval: no cases, dry run, Bash needs confirmation', async () => {
   assert.equal(b.asked.length, 1);
 });
 
+test('cursor key: env first, then a stored SDK login that has not expired', async () => {
+  const { cursorKey } = await import('#lib/eval/run.ts');
+  const home = tmp();
+  assert.equal(cursorKey({ HOME: home }), undefined);
+  tree({ 'auth.json': { apiKey: 'crsr_x', apiKeyExpiresAtMs: Date.now() + 60_000 } }, path.join(home, '.cursor', 'sdk'));
+  assert.equal(cursorKey({ HOME: home }), 'crsr_x');
+  assert.equal(cursorKey({ HOME: home, CURSOR_API_KEY: 'env' }), 'env');
+  tree({ 'auth.json': { apiKey: 'crsr_x', apiKeyExpiresAtMs: 1 } }, path.join(home, '.cursor', 'sdk'));
+  assert.equal(cursorKey({ HOME: home }), undefined);
+});
+

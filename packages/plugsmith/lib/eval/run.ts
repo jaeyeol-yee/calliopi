@@ -150,6 +150,17 @@ async function runCodex(c: Case, withPlugin: boolean, o: RunOpts, work: string, 
 }
 
 // ---------------------------------------------------------------- Cursor
+/**
+ * cursor-agent -p can fail with "Authentication required" although `cursor-agent status` says logged
+ * in. When CURSOR_API_KEY is unset, use the key a Cursor SDK login stored (~/.cursor/sdk/auth.json),
+ * as @cursor/sdk does, while it has not expired.
+ */
+export function cursorKey(env: Env): string | undefined {
+  if (env.CURSOR_API_KEY) return env.CURSOR_API_KEY;
+  const auth = readJson(path.join(clientHome('cursor', env), 'sdk', 'auth.json')).data;
+  return typeof auth?.apiKey === 'string' && !(auth.apiKeyExpiresAtMs < Date.now()) ? auth.apiKey : undefined;
+}
+
 async function runCursor(c: Case, _withPlugin: boolean, o: RunOpts, work: string): Promise<{ trace: Trace; error?: string }> {
   const bin = detect('cursor', o.env).bin;
   if (!bin) return { trace: parseCursor(''), error: 'cursor-agent not on PATH' };
@@ -157,7 +168,8 @@ async function runCursor(c: Case, _withPlugin: boolean, o: RunOpts, work: string
   const args = ['-p', '--output-format', 'stream-json', '--trust', '--workspace', work,
     ...(['Bash', 'Write', 'Edit'].some((t) => tools.has(t)) ? ['--force'] : ['--mode', 'ask']),
     ...(o.model ?? c.model ? ['--model', (o.model ?? c.model)!] : []), c.prompt];
-  const r = await runProcess(bin, args, { cwd: work, env: { ...o.env, ...c.env }, timeoutMs: c.timeoutSeconds * 1000 });
+  const key = cursorKey(o.env);
+  const r = await runProcess(bin, args, { cwd: work, env: { ...o.env, ...c.env, ...(key ? { CURSOR_API_KEY: key } : {}) }, timeoutMs: c.timeoutSeconds * 1000 });
   const trace = parseCursor(r.stdout);
   return { trace, error: r.timedOut ? `timed out after ${c.timeoutSeconds}s` : trace.error ?? (r.status !== 0 ? (r.stderr.trim().split('\n')[0] || `exit ${r.status}`) : undefined) };
 }
