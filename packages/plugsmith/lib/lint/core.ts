@@ -66,7 +66,7 @@ function manifest(p: Plugin): Finding[] {
   const data = p.core.data!;
   const version = schemaVersion(data.$schema, 'plugin');
   const out: Finding[] = [];
-  if (data.$schema === undefined) out.push({ rule: 'core.schema', severity: 'error', scope: 'core', file, message: `"$schema" is required; use "${schemaId('plugin')}"`, ref: `${SPEC}#53-required-fields` });
+  if (data.$schema === undefined) out.push({ rule: 'core.schema', severity: 'error', scope: 'core', file, message: `"$schema" is required; use "${schemaId('plugin', PORTABLE)}" (Codex rejects later versions)`, ref: `${SPEC}#53-required-fields` });
   else if (!version) out.push({ rule: 'core.schema', severity: 'error', scope: 'core', file, message: `"$schema" ${JSON.stringify(data.$schema)} is not a known Agent Plugins version (${VERSIONS.join(', ')})`, ref: `${SPEC}#52-manifest-object` });
   if (data.name !== undefined && !validCoreName(data.name)) {
     out.push({ rule: 'core.name', severity: 'error', scope: 'core', file, message: `name ${JSON.stringify(data.name)}: 1-64 of a-z 0-9 - ., start and end alphanumeric, no -- or ..`, ref: `${SPEC}#55-plugin-name-constraints` });

@@ -1,7 +1,7 @@
 // Command dispatch shared by bin/plugsmith.ts and /cl-plugsmith. A command gets parsed options and
 // an Io, writes through it, and returns an exit code. Nothing here touches process.* directly.
 import path from 'node:path';
-import { parseArgs, type Options } from '#lib/args.ts';
+import { parseArgs, isClient, CHECK_ONLY, type Options } from '#lib/args.ts';
 import { detectAll, CLIENTS, type Env } from '#lib/clients/detect.ts';
 
 export type Io = {
@@ -19,6 +19,8 @@ export type Command = {
   summary: string;
   usage: string;
   run: (o: Options, io: Io) => Promise<number>;
+  /** Takes the check-only clients (grokbot) in --client. */
+  checkOnly?: boolean;
 };
 
 const commands = new Map<string, Command>();
@@ -42,7 +44,7 @@ export async function approve(o: Options, io: Io, title: string, plan: string): 
 export function help(): string {
   const rows = [...commands].map(([n, c]) => `  ${c.usage.padEnd(44)} ${c.summary}`);
   return [
-    'plugsmith — build one plugin for Pi, Claude Code, Codex and Cursor',
+    'plugsmith — build one plugin for Pi, Claude Code, Codex and Cursor (and check it for Grok Bot)',
     '',
     'Usage: plugsmith <command> [path] [options]',
     '',
@@ -50,7 +52,7 @@ export function help(): string {
     ...rows,
     '',
     'Options:',
-    `  --client ${CLIENTS.join(',')}   clients to act on (default: those the plugin targets)`,
+    `  --client ${CLIENTS.join(',')}   clients to act on (default: those the plugin targets); doctor also takes ${CHECK_ONLY.join(',')}`,
     '  --local       project scope instead of personal (global) settings',
     '  --json        machine-readable output',
     '  --yes, -y     apply changes without asking',
@@ -76,6 +78,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
   const c = commands.get(o.command);
   if (!c) { io.err(`plugsmith: unknown command "${o.command}"\n\n${help()}`); return 2; }
   if (o.flags.help) { io.out(`Usage: plugsmith ${c.usage}\n\n${c.summary}`); return 0; }
+  const checkOnly = (o.targets ?? []).filter((t) => !isClient(t));
+  if (checkOnly.length && !c.checkOnly) { io.err(`plugsmith ${o.command}: --client ${checkOnly.join(',')}: plugsmith can only check ${checkOnly.length > 1 ? 'these' : 'this client'} (plugsmith doctor)`); return 2; }
   try { return await c.run(o, io); }
   catch (e) { io.err(`plugsmith ${o.command}: ${(e as Error).message}`); return 1; }
 }
