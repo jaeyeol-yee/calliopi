@@ -1,8 +1,9 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { register, target, emit } from '#lib/cli.ts';
 import { detect } from '#lib/clients/detect.ts';
 import { copies, CONFLICT, type Copy } from '#lib/clients/state.ts';
-import { findEntries } from '#lib/journal.ts';
+import { findEntries, readJournal } from '#lib/journal.ts';
 import { nameFor, readPlugin, targets, versionFor } from '#lib/model.ts';
 
 export type ClientStatus = {
@@ -40,6 +41,8 @@ register('status', {
       for (const c of on) if (!c.dev && c.version && version && c.version !== version && !['unknown'].includes(c.version)) notes.push(`${c.id} is ${c.version}; this checkout is ${version}`);
       if (client === 'claude' && !d.found) notes.push('claude not on PATH; installed copies not read');
       if (installed && !list.some((c) => c.dev)) notes.push('plugsmith installed this checkout, but that copy is gone; run plugsmith install again');
+      for (const e of entries) if (e.name !== name) notes.push(`plugsmith installed this checkout as ${e.name} before the rename; plugsmith install replaces it`);
+      for (const e of readJournal(io.env)) if (e.client === client && e.name === name && e.source !== p.root && !fs.existsSync(e.source)) notes.push(`plugsmith installed ${name} from ${e.source}, which is gone (moved?); plugsmith install here replaces it`);
       return { client, name, cli: d.bin ?? '-', copies: list, installed, version, notes };
     });
     emit(o, io, { root: p.root, clients: result }, () => [

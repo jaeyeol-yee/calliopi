@@ -155,3 +155,120 @@ test('selfMarket: writes a marketplace file, reuses one that lists the plugin, r
   const added = JSON.parse(selfMarket(root, 'codex', 'demo').write!);
   assert.deepEqual(added.plugins.map((e: any) => [e.name, e.source.path]), [['other', './x'], ['demo', './']]);
 });
+
+// Renaming the plugin, or moving the checkout, then installing again replaces the earlier install.
+const rename = (root: string, name: string) => {
+  for (const f of ['plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', 'package.json']) {
+    const file = path.join(root, f);
+    fs.writeFileSync(file, `${JSON.stringify({ ...JSON.parse(read(file)), name }, null, 2)}\n`);
+  }
+};
+
+test('install after a rename undoes the install under the old name first', async () => {
+  const home = tmp();
+  const dev = tree(good());
+  const settings = path.join(home, '.pi', 'agent', 'settings.json');
+  const original = `{\n  "packages": ["npm:demo@1.0.0"]\n}\n`;
+  tree({ '.pi/agent/settings.json': original }, home);
+  const env = { HOME: home, PATH: '' };
+  const local = (n: string) => path.join(home, '.cursor', 'plugins', 'local', n);
+  assert.equal(await main(['install', '--client', 'pi,cursor', '--yes'], io(dev, env)), 0);
+  assert.ok(fs.existsSync(local('demo')));
+
+  rename(dev, 'shipit');
+  const st = io(dev, env);
+  await main(['status', '--client', 'pi,cursor'], st);
+  assert.match(st.stdout.join(''), /as demo before the rename/);
+
+  const dry = io(dev, env);
+  assert.equal(await main(['install', '--client', 'pi,cursor', '--dry-run'], dry), 0);
+  assert.match(dry.stdout.join(''), /undo pi \(demo, user\)/);
+  assert.match(dry.stdout.join(''), /undo cursor \(demo, user\)/);
+
+  assert.equal(await main(['install', '--client', 'pi,cursor', '--yes'], io(dev, env)), 0);
+  // The old name's replacement is restored; the renamed plugin is added next to it.
+  assert.deepEqual(JSON.parse(read(settings)).packages, ['npm:demo@1.0.0', dev]);
+  assert.ok(!fs.existsSync(local('demo')));
+  assert.ok(fs.existsSync(path.join(local('shipit'), 'skills', 'hello', 'SKILL.md')));
+  assert.deepEqual(readJournal(env).map((e) => [e.client, e.name]).sort(), [['cursor', 'shipit'], ['pi', 'shipit']]);
+
+  assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
+  assert.equal(read(settings), original);
+  assert.ok(!fs.existsSync(local('shipit')));
+});
+
+test('install from a moved checkout undoes the install from the old path', async () => {
+  const home = tmp();
+  const old = tree(good());
+  const settings = path.join(home, '.pi', 'agent', 'settings.json');
+  const original = `{\n  "packages": []\n}\n`;
+  tree({ '.pi/agent/settings.json': original }, home);
+  const env = { HOME: home, PATH: '' };
+  assert.equal(await main(['install', '--client', 'pi,cursor', '--yes'], io(old, env)), 0);
+
+  const moved = path.join(tmp(), 'renamed-checkout');
+  fs.renameSync(old, moved);
+  const st = io(moved, env);
+  await main(['status', '--client', 'pi'], st);
+  assert.match(st.stdout.join(''), /which is gone \(moved\?\)/);
+
+  assert.equal(await main(['install', '--client', 'pi,cursor', '--yes'], io(moved, env)), 0);
+  assert.deepEqual(JSON.parse(read(settings)).packages, [moved]);
+  assert.deepEqual(readJournal(env).map((e) => e.source), [moved, moved]);
+  assert.ok(fs.existsSync(path.join(home, '.cursor', 'plugins', 'local', 'demo', 'skills')));
+
+  // Nothing left over: installing again is a no-op for Pi, uninstall restores the start.
+  const again = io(moved, env);
+  assert.equal(await main(['install', '--client', 'pi', '--yes'], again), 0);
+  assert.match(again.stdout.join(''), /already in place/);
+  assert.equal(await main(['uninstall', '--yes'], io(moved, env)), 0);
+  assert.equal(read(settings), original);
+});
+
+test('a checkout that still exists elsewhere is not treated as moved', async () => {
+  const home = tmp();
+  const a = tree(good());
+  const b = tree(good());
+  tree({ '.pi/agent/settings.json': '{"packages": []}\n' }, home);
+  const env = { HOME: home, PATH: '' };
+  assert.equal(await main(['install', '--client', 'pi', '--yes'], io(a, env)), 0);
+  const c = io(b, env);
+  assert.equal(await main(['install', '--client', 'pi', '--dry-run'], c), 0);
+  assert.doesNotMatch(c.stdout.join(''), /undo pi/);
+});
+
+test('claude and codex: renamed marketplace, then moved checkout, with the real CLIs', { skip: !it || !detect('claude').found || !(process.env.PLUGSMITH_CODEX_BIN || detect('codex').found) }, async () => {
+  const home = tmp();
+  const env = { HOME: home, PATH: process.env.PATH, CLAUDE_CONFIG_DIR: path.join(home, '.claude'), CODEX_HOME: path.join(home, '.codex'), PLUGSMITH_CODEX_BIN: process.env.PLUGSMITH_CODEX_BIN };
+  fs.mkdirSync(env.CODEX_HOME, { recursive: true });
+  const ids = async (root: string) => {
+    const st = io(root, env);
+    await main(['status', '--client', 'claude,codex', '--json'], st);
+    return JSON.parse(st.stdout[0]!).clients.map((c: any) => c.copies.map((x: any) => x.id));
+  };
+  const dev = tree(good());
+  assert.equal(await main(['install', '--client', 'claude,codex', '--yes'], io(dev, env)), 0);
+  assert.deepEqual(await ids(dev), [['demo@demo'], ['demo@demo']]);
+
+  // Rename the marketplace in the files plugsmith wrote: the user's edit is kept.
+  for (const f of ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']) {
+    const file = path.join(dev, f);
+    fs.writeFileSync(file, `${JSON.stringify({ ...JSON.parse(read(file)), name: 'kit' }, null, 2)}\n`);
+  }
+  const r = io(dev, env);
+  assert.equal(await main(['install', '--client', 'claude,codex', '--yes'], r), 0, r.stdout.join(''));
+  assert.deepEqual(await ids(dev), [['demo@kit'], ['demo@kit']]);
+  assert.match(read(path.join(dev, '.claude-plugin', 'marketplace.json')), /"kit"/);
+
+  // Move the checkout: the marketplace registered from the old path is replaced.
+  const moved = path.join(tmp(), 'moved');
+  fs.renameSync(dev, moved);
+  const m = io(moved, env);
+  assert.equal(await main(['install', '--client', 'claude,codex', '--yes'], m), 0, m.stdout.join(''));
+  assert.deepEqual(await ids(moved), [['demo@kit'], ['demo@kit']]);
+  assert.deepEqual(readJournal(env).map((e) => e.source), [moved, moved]);
+
+  assert.equal(await main(['uninstall', '--yes'], io(moved, env)), 0);
+  assert.deepEqual(await ids(moved), [[], []]);
+  assert.doesNotMatch(read(path.join(home, '.codex', 'config.toml')), /demo@|marketplaces\.(kit|demo)/);
+});
