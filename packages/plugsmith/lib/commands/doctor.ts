@@ -10,6 +10,6 @@ register('doctor', {
     const p = readPlugin(target(o, io));
     const list = doctor(p, o.targets ?? DOCTOR_TARGETS);
     emit(o, io, { root: p.root, clients: list }, () => formatDoctor(p.root, list));
-    return list.some((d) => d.verdict === 'no' || (o.strict && d.verdict === 'issues')) ? 1 : 0;
+    return list.some((d) => d.verdict === 'no' || (o.strict && d.verdict !== 'ok')) ? 1 : 0;
   },
 });

@@ -27,6 +27,28 @@ test('doctor: Grok Bot reads the first manifest and does not fall back', () => {
   assert.deepEqual(rules(r.grokbot!), ['error:grokbot.manifest-json']);
 });
 
+test('doctor: Cursor and Grok Bot reading a fallback manifest is a maybe', () => {
+  const files = { ...good() } as Record<string, string | object>;
+  delete files['.cursor-plugin/plugin.json'];
+  const r = run(files);
+  assert.equal(r.cursor!.manifest, 'plugin.json');
+  assert.equal(r.cursor!.verdict, 'maybe');
+  assert.ok(r.cursor!.notes.some((n) => /^fallback: no \.cursor-plugin\/plugin\.json/.test(n)));
+  assert.equal(r.grokbot!.manifest, '.claude-plugin/plugin.json');
+  assert.equal(r.grokbot!.verdict, 'maybe');
+  assert.ok(r.grokbot!.notes.includes('fallback: no .cursor-plugin/plugin.json, Grok Bot reads .claude-plugin/plugin.json'));
+  for (const c of ['pi', 'claude', 'codex']) assert.equal(r[c]!.verdict, 'ok', c);
+  delete files['.claude-plugin/plugin.json'];
+  assert.equal(run(files).grokbot!.manifest, 'plugin.json');
+  assert.equal(run(files).grokbot!.verdict, 'maybe');
+});
+
+test('doctor: a fallback with problems is an issue, not a maybe', () => {
+  const files = { ...good(), '.claude-plugin/plugin.json': { name: 'demo', version: '1.0.0', minClientVersions: { sand: 'never' } } } as Record<string, string | object>;
+  delete files['.cursor-plugin/plugin.json'];
+  assert.equal(run(files).grokbot!.verdict, 'issues');
+});
+
 test('doctor: Grok Bot checks a Claude manifest against its own schema', () => {
   const files = { ...good(), '.claude-plugin/plugin.json': { name: 'MyPlugin', version: '1.0.0', description: 'D', author: { name: 'T' } } } as Record<string, string | object>;
   delete files['.cursor-plugin/plugin.json'];
@@ -61,7 +83,7 @@ test('doctor: an Agent Plugins 1.1.0 plugin.json alone', () => {
   assert.ok(rules(r.codex!).includes('error:codex.schema-version'));
   assert.equal(r.grokbot!.verdict, 'issues');
   assert.deepEqual(rules(r.grokbot!), ['warning:grokbot.schema-id']);
-  assert.equal(r.cursor!.verdict, 'ok');
+  assert.equal(r.cursor!.verdict, 'maybe');
   assert.equal(r.pi!.verdict, 'issues');
   assert.equal(r.claude!.verdict, 'issues');
 });
@@ -148,6 +170,11 @@ test('doctor: exit code, --client, --strict', async () => {
   const partial = tree(files);
   assert.equal(await main(['doctor', '--client', 'cursor'], io(partial)), 0);
   assert.equal(await main(['doctor', '--client', 'cursor', '--strict'], io(partial)), 1);
+  const plain = { ...good() } as Record<string, string | object>;
+  delete plain['.cursor-plugin/plugin.json'];
+  const fallback = tree(plain);
+  assert.equal(await main(['doctor', '--client', 'cursor,grokbot'], io(fallback)), 0);
+  assert.equal(await main(['doctor', '--client', 'cursor,grokbot', '--strict'], io(fallback)), 1);
 });
 
 test('--client grokbot: doctor only', async () => {
