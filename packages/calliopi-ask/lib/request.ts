@@ -14,7 +14,7 @@ export type Question = { id: string; title: string; prompt: string; choice: 'one
 
 export const LIMITS = { questions: 4, options: 6, minOptions: 2, title: 12, prompt: 300, label: 60, detail: 200 } as const;
 
-const ID = Type.String({ minLength: 1, maxLength: 24, description: 'Short id, unique among its siblings; answers are keyed by ids' });
+const ID = Type.String({ description: 'Short id, unique among its siblings; answers are keyed by ids' });
 
 const FLAT_NODE = Type.Object({
   id: Type.String({ description: 'Unique id of this node' }),
@@ -35,6 +35,10 @@ const FLAT_NODE = Type.Object({
   height: Type.Optional(Type.Number({ description: 'placeholder: 1-8 lines; spacer: 1-3' })),
 });
 
+/**
+ * Types only: counts and lengths are checked by readRequest, so every problem comes back in the
+ * same JSON result instead of Pi's schema-validation text.
+ */
 export function parameters(format: PreviewFormat): TSchema {
   const preview = format === 'xml'
     ? Type.Optional(Type.String({ description: 'Layout preview of this option as XML; see the tool description' }))
@@ -42,17 +46,17 @@ export function parameters(format: PreviewFormat): TSchema {
   return Type.Object({
     questions: Type.Array(Type.Object({
       id: ID,
-      title: Type.String({ minLength: 1, maxLength: LIMITS.title, description: `Tab label, at most ${LIMITS.title} characters` }),
-      prompt: Type.String({ minLength: 1, description: 'The question as the user reads it' }),
+      title: Type.String({ description: `Tab label, at most ${LIMITS.title} characters` }),
+      prompt: Type.String({ description: 'The question as the user reads it' }),
       choice: Type.Union([Type.Literal('one'), Type.Literal('many')], { description: 'one: pick a single option; many: pick any number' }),
       allowText: Type.Optional(Type.Boolean({ description: 'Offer a free-text answer as well (default true)' })),
       options: Type.Array(Type.Object({
         id: ID,
-        label: Type.String({ minLength: 1, description: 'Option name, a few words' }),
+        label: Type.String({ description: 'Option name, a few words' }),
         detail: Type.Optional(Type.String({ description: 'One sentence on what choosing it means' })),
         preview,
-      }), { minItems: LIMITS.minOptions, maxItems: LIMITS.options }),
-    }), { minItems: 1, maxItems: LIMITS.questions }),
+      }), { description: `${LIMITS.minOptions}-${LIMITS.options} options` }),
+    }), { description: `1-${LIMITS.questions} questions` }),
   });
 }
 

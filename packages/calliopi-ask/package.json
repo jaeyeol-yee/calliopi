@@ -20,7 +20,9 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "smoke": "node scripts/smoke.ts",
+    "bench": "node bench/run.ts"
   },
   "engines": {
     "node": ">=22.18"
@@ -33,7 +35,9 @@
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",
     "@types/node": "^22",
-    "typescript": "^5.9"
+    "typescript": "^5.9",
+    "node-pty": "^1.1.0",
+    "@xterm/headless": "^6.0.0"
   },
   "keywords": [
     "pi-package"
