@@ -6,7 +6,7 @@ import type { Plugin } from '#lib/model.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 /** Which layer a rule belongs to. */
-export type Scope = 'core' | 'skills' | Client | 'cross' | 'dup';
+export type Scope = 'core' | 'skills' | Client | 'grokbot' | 'cross' | 'dup';
 
 export type Finding = {
   rule: string;

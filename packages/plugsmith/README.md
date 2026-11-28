@@ -13,6 +13,7 @@
 | `add <종류> <이름>` | `skill`, `mcp`, `pi-extension`, `claude-hook`, `claude-command`, `claude-agent`, `cursor-rule` | 플러그인 파일 |
 | `lint [경로] [--strict] [--verbose]` | 코어, Agent Skills, 클라이언트별, 교차, 중복 검사. `claude`가 있으면 `claude plugin validate` 결과도 합칩니다 | 없음 |
 | `status [경로]` | 클라이언트마다 이 플러그인의 설치 사본, 범위, 켜짐 여부, 버전, 개발본 여부, 충돌 | 없음 |
+| `doctor [경로] [--client …] [--strict]` | 클라이언트마다(Grok Bot 포함) 이 플러그인을 쓸 수 있는지: 읽는 매니페스트, 스키마 위반, 읽는 구성 요소와 무시하는 구성 요소. 알려진 스키마로만 판단하고 클라이언트가 설치돼 있는지는 보지 않습니다 | 없음 |
 | `install [경로] [--local]` | 개발본을 설치하면서 **같은 플러그인의 기존 설치를 의도적으로 덮어씁니다** | 설정(백업, 기록) |
 | `uninstall [경로]` | `install` 기록대로 원래 상태를 복원 | 설정 |
 | `reload [경로]` | lint 후, 복사하는 클라이언트는 다시 복사하고 Pi 안이면 `/reload` | 복사본 |
@@ -20,7 +21,7 @@
 | `pack [경로]` | 배포 전 점검: lint 오류, `npm pack`에서 빠지는 선언 파일, CHANGELOG 항목, git 상태와 태그. 게시는 하지 않음 | 없음 |
 | `eval [경로]` | Claude Code 평가 형식(`evals/`)을 각 클라이언트에서 실행 | `evals/results/` |
 
-공통 옵션: `--client pi,claude,codex,cursor`(기본: 플러그인에 매니페스트가 있는 클라이언트), `--local`(프로젝트 범위, 기본은 개인 설정), `--json`, `--yes`(확인 생략), `--dry-run`(계획만).
+공통 옵션: `--client pi,claude,codex,cursor`(기본: 플러그인에 매니페스트가 있는 클라이언트. `doctor`는 `grokbot`도 받고 기본이 다섯 전부), `--local`(프로젝트 범위, 기본은 개인 설정), `--json`, `--yes`(확인 생략), `--dry-run`(계획만).
 
 ## 원칙
 
@@ -37,6 +38,25 @@
 | Cursor | `~/.cursor/plugins/local/<이름>/`에 **복사**(그 밖을 가리키는 심볼릭 링크는 Cursor가 무시). 마켓플레이스 설치본은 CLI로 끌 수 없어 계획에 UI에서 끄라고 적습니다 | 복사본 제거, 이전 복사본 복원 |
 
 같은 플러그인의 두 사본이 함께 켜지면: Pi는 도구 이름이 겹칠 때 시작하지 못하고(직접 확인), Claude는 hooks를 한쪽만 등록하며, Cursor는 둘 다 로드합니다. `status`가 이를 보여 줍니다.
+
+## `doctor`: 클라이언트마다 쓸 수 있는지
+
+결과는 클라이언트마다 `ok`(그대로 읽음), `issues`(읽지만 경고·오류가 있거나 무시하는 구성 요소가 있음), `no`(읽지 못함) 셋 중 하나입니다. `no`는 클라이언트가 읽는 매니페스트가 없거나, 그 매니페스트가 깨졌거나 스키마·이름 규칙을 어길 때입니다(Codex가 거부하는 1.1.0 `plugin.json` 포함). 로드는 되는 오류(예: Pi host 패키지를 `dependencies`에 둠)는 `issues`입니다. `no`가 하나라도 있으면 종료 코드 1, `--strict`면 `issues`도 1입니다. 클라이언트 CLI나 앱을 찾거나 실행하지 않습니다.
+
+| 클라이언트 | 읽는 매니페스트 | 읽는 구성 요소 |
+|---|---|---|
+| Pi | `package.json`(없으면 관례 폴더로 로드) | skills, extensions, prompts, themes |
+| Claude Code | `.claude-plugin/plugin.json`(없으면 폴더 이름으로 로드) | skills, commands, agents, hooks, MCP |
+| Codex | `plugin.json`(Agent Plugins 1.0.0), 없으면 `.codex-plugin/plugin.json` | skills, MCP, hooks |
+| Cursor | `.cursor-plugin/plugin.json`, 없으면 `plugin.json` | Cursor 형식: skills, rules, agents, commands, hooks, MCP. `plugin.json`만 있으면 skills와 MCP만 |
+| Grok Bot | `.cursor-plugin/plugin.json` → `.claude-plugin/plugin.json` → `plugin.json` 중 처음 있는 것. 그 파일이 깨져도 다음으로 넘어가지 않음 | 검사하지 않음(매니페스트만) |
+
+Grok Bot은 Cursor와 같은 회사(Anysphere)가 만든 데스크톱 앱이고, 플러그인은 팀에 zip으로 올립니다. plugsmith는 설치할 수 없어 `doctor`에서만 다룹니다(`install --client grokbot`은 거부). 공개된 스키마가 없어서 Grok Bot 1.3.0 앱 번들(`plugin-zip-archive.cjs`)의 매니페스트 파서를 `schemas/grokbot/plugin.schema.json`으로 옮겼습니다. Cursor 매니페스트 필드에 더해 `displayName`, `publisher`, `capabilities`(`canvas`), `minClientVersions`(`cursor`, `sand`, `sandMobile`; semver 또는 `"never"`)가 있고, 모르는 필드는 받아들입니다. `doctor`는 여기에 더해 다음을 봅니다.
+
+- `minClientVersions.sand`가 `"never"`면 경고(앱은 이 필드를 파싱만 하고, 쓰는 곳은 번들에 없음), 버전이면 필요한 버전을 알림
+- `$schema`가 Agent Plugins 1.0.0 id가 아니면 경고(Grok Bot은 읽되 표시함)
+- `displayName`이 없으면 이름이 그대로 보인다고 알림
+- 다른 매니페스트가 있지만 읽히지 않으면 알림
 
 ## lint 규칙 계층
 

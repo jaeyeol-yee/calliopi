@@ -1,10 +1,19 @@
 // Shared option parsing for the CLI and /cl-plugsmith: both pass the same words.
 import { CLIENTS, type Client } from '#lib/clients/detect.ts';
 
+/** Clients plugsmith can only check from their known schemas (doctor); it cannot install into them. */
+export const CHECK_ONLY = ['grokbot'] as const;
+export const TARGETS = [...CLIENTS, ...CHECK_ONLY] as const;
+export type Target = typeof TARGETS[number];
+export const isClient = (t: string): t is Client => (CLIENTS as readonly string[]).includes(t);
+
 export type Options = {
   command: string;
   positional: string[];
+  /** --client, without the check-only clients. */
   clients?: Client[];
+  /** --client as given, check-only clients included. */
+  targets?: Target[];
   local: boolean;
   json: boolean;
   yes: boolean;
@@ -24,10 +33,10 @@ export function words(line: string): string[] {
   return out;
 }
 
-export function parseClients(value: string): Client[] {
-  const list = value.split(',').map((s) => s.trim()).filter(Boolean);
-  for (const c of list) if (!(CLIENTS as readonly string[]).includes(c)) throw new Error(`unknown client "${c}" (expected ${CLIENTS.join(', ')})`);
-  return list as Client[];
+export function parseClients(value: string): Target[] {
+  const list = [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))];
+  for (const c of list) if (!(TARGETS as readonly string[]).includes(c)) throw new Error(`unknown client "${c}" (expected ${TARGETS.join(', ')})`);
+  return list as Target[];
 }
 
 export function parseArgs(argv: string[]): Options {
@@ -42,7 +51,7 @@ export function parseArgs(argv: string[]): Options {
     if (inline !== undefined) value = inline;
     else if (!BOOLEAN.has(key) && i + 1 < argv.length && !argv[i + 1]!.startsWith('--')) value = argv[++i]!;
     switch (key) {
-      case 'client': if (value === true) throw new Error('--client needs a value'); o.clients = parseClients(value); break;
+      case 'client': if (value === true) throw new Error('--client needs a value'); o.targets = parseClients(value); o.clients = o.targets.filter(isClient); break;
       case 'local': o.local = true; break;
       case 'json': o.json = true; break;
       case 'yes': o.yes = true; break;

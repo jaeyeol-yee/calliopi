@@ -5,7 +5,7 @@ import { words } from '#lib/args.ts';
 
 export default function plugsmith(pi: ExtensionAPI) {
   pi.registerCommand('cl-plugsmith', {
-    description: '플러그인 개발 도구: create · add · lint · install · uninstall · reload · status · sync · pack · eval (Pi, Claude Code, Codex, Cursor). 인자 없이: 도움말',
+    description: '플러그인 개발 도구: create · add · lint · doctor · install · uninstall · reload · status · sync · pack · eval (Pi, Claude Code, Codex, Cursor). 인자 없이: 도움말',
     handler: async (args, ctx) => {
       const lines: string[] = [];
       const argv = words(args);
