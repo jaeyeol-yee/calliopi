@@ -27,14 +27,19 @@ register('status', {
       const d = detect(client, io.env);
       const version = versionFor(p, client);
       if (!name) return { client, cli: d.bin ?? '-', copies: [], installed: false, version, notes: ['no manifest for this client (plugsmith create or add one)'] };
-      const list = copies(client, name, io.env, io.cwd).map((c) => ({ ...c, dev: Boolean(c.path && path.resolve(c.path) === p.root) }));
-      const installed = findEntries(io.env, p.root, client).length > 0;
+      const entries = findEntries(io.env, p.root, client);
+      // Ids plugsmith installed for this checkout: copies (Codex cache, Cursor local) do not point here.
+      const devIds = new Set(entries.flatMap((e) => e.steps.flatMap((st) =>
+        st.kind === 'cli' && st.argv[1] === 'plugin' && (st.argv[2] === 'install' || st.argv[2] === 'add') ? [st.argv[3]!]
+        : st.kind === 'dir' && client === 'cursor' ? [`${name}@local`] : [])));
+      const list = copies(client, name, io.env, io.cwd).map((c) => ({ ...c, dev: Boolean(c.path && path.resolve(c.path) === p.root) || devIds.has(c.id) }));
+      const installed = entries.length > 0;
       const notes: string[] = [];
       const on = list.filter((c) => c.enabled);
       if (on.length > 1) notes.push(`${on.length} copies enabled: ${CONFLICT[client]}`);
       for (const c of on) if (!c.dev && c.version && version && c.version !== version && !['unknown'].includes(c.version)) notes.push(`${c.id} is ${c.version}; this checkout is ${version}`);
       if (client === 'claude' && !d.found) notes.push('claude not on PATH; installed copies not read');
-      if (installed && !list.some((c) => c.dev) && client !== 'claude' && client !== 'codex') notes.push('journal says installed, but no copy points here any more');
+      if (installed && !list.some((c) => c.dev)) notes.push('plugsmith installed this checkout, but that copy is gone; run plugsmith install again');
       return { client, name, cli: d.bin ?? '-', copies: list, installed, version, notes };
     });
     emit(o, io, { root: p.root, clients: result }, () => [

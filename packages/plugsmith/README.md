@@ -16,7 +16,7 @@
 | `install [경로] [--local]` | 개발본을 설치하면서 **같은 플러그인의 기존 설치를 의도적으로 덮어씁니다** | 설정(백업, 기록) |
 | `uninstall [경로]` | `install` 기록대로 원래 상태를 복원 | 설정 |
 | `reload [경로]` | lint 후, 복사하는 클라이언트는 다시 복사하고 Pi 안이면 `/reload` | 복사본 |
-| `sync [경로]` | 모든 매니페스트의 이름, 버전, 설명, 메타데이터를 `plugin.json`에 맞춤 | 매니페스트 |
+| `sync [경로] [--client …]` | 모든 매니페스트의 이름, 버전, 설명, 메타데이터를 `plugin.json`에 맞춤. `--client`를 주면 그 클라이언트에 없는 매니페스트(예: Pi `package.json`)를 먼저 만듦 | 매니페스트 |
 | `pack [경로]` | 배포 전 점검: lint 오류, `npm pack`에서 빠지는 선언 파일, CHANGELOG 항목, git 상태와 태그. 게시는 하지 않음 | 없음 |
 | `eval [경로]` | Claude Code 평가 형식(`evals/`)을 각 클라이언트에서 실행 | `evals/results/` |
 
@@ -32,8 +32,8 @@
 | 클라이언트 | 덮어쓰는 방식 | `uninstall` |
 |---|---|---|
 | Pi | `settings.json`의 같은 패키지 항목을 개발본 경로로 교체(리소스 필터 유지), 없으면 추가 | 파일을 바이트 단위로 복원. 그 사이 사용자가 바꿨으면 건드리지 않고 알림 |
-| Claude Code | plugsmith 소유의 디렉터리 마켓플레이스(`plugsmith-dev`)에 개발본을 링크(원본을 그대로 로드), 같은 범위의 설치본을 `uninstall --keep-data`, `name@plugsmith-dev` 설치 | 개발본 제거, 대체했던 플러그인 재설치 |
-| Codex | 같은 방식으로 `codex plugin remove/add`. Codex는 캐시에 복사하므로 `reload`가 다시 추가 | 같음 |
+| Claude Code | 플러그인 디렉터리 자체를 마켓플레이스로 등록(`.claude-plugin/marketplace.json`, source `"./"`; 없으면 작성). 같은 범위의 설치본을 `uninstall --keep-data`, `이름@마켓플레이스` 설치 — 원본을 그대로 로드. 심볼릭 링크 없음 | 개발본 제거, 마켓플레이스 등록 해제, 작성한 파일 삭제, 대체했던 플러그인 재설치 |
+| Codex | 같은 방식으로 `.agents/plugins/marketplace.json`(path `"./"`)과 `codex plugin remove/add`. Codex는 캐시에 복사하므로 `reload`가 다시 추가 | 같음 |
 | Cursor | `~/.cursor/plugins/local/<이름>/`에 **복사**(그 밖을 가리키는 심볼릭 링크는 Cursor가 무시). 마켓플레이스 설치본은 CLI로 끌 수 없어 계획에 UI에서 끄라고 적습니다 | 복사본 제거, 이전 복사본 복원 |
 
 같은 플러그인의 두 사본이 함께 켜지면: Pi는 도구 이름이 겹칠 때 시작하지 못하고(직접 확인), Claude는 hooks를 한쪽만 등록하며, Cursor는 둘 다 로드합니다. `status`가 이를 보여 줍니다.

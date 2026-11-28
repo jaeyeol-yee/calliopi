@@ -72,7 +72,7 @@ export function piCopies(name: string, env: Env, cwd: string): Copy[] {
 }
 
 // ---------------------------------------------------------------- Claude
-type ClaudeListed = { id: string; version?: string; scope?: string; enabled?: boolean; installPath?: string; projectPath?: string };
+type ClaudeListed = { id: string; version?: string; scope?: string; enabled?: boolean; installPath?: string; readFromFolder?: string; projectPath?: string };
 
 export function claudeList(env: Env, cwd: string): ClaudeListed[] | undefined {
   const d = detect('claude', env);
@@ -83,7 +83,8 @@ export function claudeList(env: Env, cwd: string): ClaudeListed[] | undefined {
 
 export function claudeCopies(name: string, env: Env, cwd: string, listed = claudeList(env, cwd)): Copy[] {
   return (listed ?? []).filter((p) => p.id.split('@')[0] === name).map((p) => ({
-    client: 'claude' as const, id: p.id, scope: (p.scope ?? 'user') as Copy['scope'], enabled: p.enabled !== false, version: p.version, path: p.installPath,
+    // A plugin from a local marketplace loads in place from readFromFolder; the cache entry is bookkeeping.
+    client: 'claude' as const, id: p.id, scope: (p.scope ?? 'user') as Copy['scope'], enabled: p.enabled !== false, version: p.version, path: p.readFromFolder ?? p.installPath,
   }));
 }
 

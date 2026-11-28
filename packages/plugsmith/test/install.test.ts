@@ -87,6 +87,11 @@ test('cursor: copies into plugins/local, reload copies again, uninstall restores
   fs.writeFileSync(path.join(dev, 'skills', 'hello', 'extra.md'), 'new');
   assert.equal(await main(['reload', '--client', 'cursor'], io(dev, env)), 0);
   assert.ok(fs.existsSync(path.join(local, 'skills', 'hello', 'extra.md')));
+  const st = io(dev, env);
+  await main(['status', '--client', 'cursor', '--json'], st);
+  const cur = JSON.parse(st.stdout[0]!).clients[0];
+  assert.deepEqual(cur.copies.map((x: any) => [x.id, x.dev]), [['demo@local', true], ['demo@mkt', false]]);
+  assert.deepEqual(cur.notes.filter((n: string) => /gone/.test(n)), []);
   assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
   assert.equal(read(path.join(local, 'plugin.json')), '{"name":"demo","version":"0.9.0"}\n');
   assert.ok(!fs.existsSync(path.join(local, 'skills')));
@@ -112,12 +117,15 @@ test('claude round trip with the real CLI', { skip: !it || !detect('claude').fou
   const st = io(dev, env);
   await main(['status', '--client', 'claude', '--json'], st);
   const copies = JSON.parse(st.stdout[0]!).clients[0].copies;
-  assert.deepEqual(copies.map((x: any) => [x.id, x.enabled]), [['demo@plugsmith-dev', true]]);
+  assert.deepEqual(copies.map((x: any) => [x.id, x.enabled, x.dev]), [['demo@demo', true, true]]);
+  // The plugin is its own marketplace: the file is in the plugin, nothing is linked elsewhere.
+  assert.ok(fs.existsSync(path.join(dev, '.claude-plugin', 'marketplace.json')));
   assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
   const after = io(dev, env);
   await main(['status', '--client', 'claude', '--json'], after);
   assert.deepEqual(JSON.parse(after.stdout[0]!).clients[0].copies, []);
-  assert.ok(!fs.existsSync(settingsFile) || !read(settingsFile).includes('"demo@plugsmith-dev": true'));
+  assert.ok(!fs.existsSync(settingsFile) || !read(settingsFile).includes('"demo@demo": true'));
+  assert.ok(!fs.existsSync(path.join(dev, '.claude-plugin', 'marketplace.json')), 'uninstall removes the marketplace file it wrote');
 });
 
 test('codex round trip with the real CLI', { skip: !it || !(process.env.PLUGSMITH_CODEX_BIN || detect('codex').found) }, async () => {
@@ -126,7 +134,24 @@ test('codex round trip with the real CLI', { skip: !it || !(process.env.PLUGSMIT
   fs.mkdirSync(env.CODEX_HOME, { recursive: true });
   const dev = tree(good());
   assert.equal(await main(['install', '--client', 'codex', '--yes'], io(dev, env)), 0);
-  assert.match(read(path.join(home, '.codex', 'config.toml')), /\[plugins\."demo@plugsmith-dev"\]/);
+  assert.match(read(path.join(home, '.codex', 'config.toml')), /\[plugins\."demo@demo"\]/);
+  assert.ok(fs.existsSync(path.join(dev, '.agents', 'plugins', 'marketplace.json')));
   assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
-  assert.doesNotMatch(read(path.join(home, '.codex', 'config.toml')), /demo@plugsmith-dev/);
+  assert.doesNotMatch(read(path.join(home, '.codex', 'config.toml')), /demo@demo|marketplaces\.demo/);
+  assert.ok(!fs.existsSync(path.join(dev, '.agents', 'plugins', 'marketplace.json')));
+});
+
+test('selfMarket: writes a marketplace file, reuses one that lists the plugin, refuses another source', async () => {
+  const { selfMarket } = await import('#lib/install.ts');
+  const root = tree(good());
+  const fresh = selfMarket(root, 'claude', 'demo');
+  assert.equal(fresh.market, 'demo');
+  assert.deepEqual(JSON.parse(fresh.write!).plugins, [{ name: 'demo', source: './' }]);
+  tree({ '.claude-plugin/marketplace.json': { name: 'mine', owner: { name: 'x' }, plugins: [{ name: 'demo', source: './' }] } }, root);
+  assert.deepEqual(selfMarket(root, 'claude', 'demo'), { market: 'mine' });
+  tree({ '.claude-plugin/marketplace.json': { name: 'mine', plugins: [{ name: 'demo', source: './plugins/demo' }] } }, root);
+  assert.match(selfMarket(root, 'claude', 'demo').problem!, /another source/);
+  tree({ '.agents/plugins/marketplace.json': { name: 'm', plugins: [{ name: 'other', source: { source: 'local', path: './x' } }] } }, root);
+  const added = JSON.parse(selfMarket(root, 'codex', 'demo').write!);
+  assert.deepEqual(added.plugins.map((e: any) => [e.name, e.source.path]), [['other', './x'], ['demo', './']]);
 });

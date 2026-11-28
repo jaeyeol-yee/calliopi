@@ -4,11 +4,11 @@ import { planSync, applySync } from '#lib/sync.ts';
 import { packChecks } from '#lib/pack.ts';
 
 register('sync', {
-  summary: 'align name, version, description and metadata of every manifest with plugin.json',
-  usage: 'sync [path] [--yes] [--dry-run]',
+  summary: 'align name, version, description and metadata of every manifest with plugin.json; --client also writes the manifests those clients lack',
+  usage: 'sync [path] [--client …] [--yes] [--dry-run]',
   async run(o, io) {
     const root = target(o, io);
-    const plan = planSync(readPlugin(root));
+    const plan = planSync(readPlugin(root), o.clients ?? []);
     const text = plan.changes.map((c) => `  ${c.file}: ${c.field} ${JSON.stringify(c.from)} → ${JSON.stringify(c.to)}`).join('\n');
     if (!plan.changes.length) { emit(o, io, { changes: [] }, () => 'manifests already agree'); return 0; }
     if (!(await approve(o, io, `plugsmith sync ${root}`, text))) {

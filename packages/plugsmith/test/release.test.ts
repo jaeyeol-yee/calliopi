@@ -61,3 +61,24 @@ test('pack: changelog entry, declared files npm would not ship', async () => {
   const ok = io(root);
   assert.equal(await main(['pack'], ok), 0, ok.stdout.join(''));
 });
+
+test('sync --client writes the manifests a client lacks, declaring only what exists', async () => {
+  const root = tree({
+    '.claude-plugin/plugin.json': { name: 'kit', version: '0.3.0', description: 'Kit.', license: 'MIT', keywords: ['git'] },
+    '.codex-plugin/plugin.json': { name: 'old-name', version: '0.3.0' },
+    'skills/a/SKILL.md': '---\nname: a\ndescription: Does a things when asked about a.\n---\nx\n',
+  });
+  assert.equal(await main(['sync', '--client', 'pi,claude,codex,cursor', '--yes'], io(root)), 0);
+  const pkg = json(root, 'package.json');
+  assert.deepEqual([pkg.name, pkg.version, pkg.pi, pkg.keywords, pkg.peerDependencies], ['kit', '0.3.0', { skills: ['./skills'] }, ['pi-package', 'git'], undefined]);
+  assert.deepEqual(pkg.files, ['plugin.json', '.claude-plugin', '.codex-plugin', 'skills']);
+  assert.equal(json(root, 'plugin.json').name, 'kit');
+  assert.equal(json(root, '.codex-plugin/plugin.json').name, 'kit');
+  // A later sync from plugin.json keeps Pi's keyword.
+  const core = json(root, 'plugin.json');
+  fs.writeFileSync(path.join(root, 'plugin.json'), JSON.stringify({ ...core, keywords: ['git', 'cli'] }));
+  assert.equal(await main(['sync', '--yes'], io(root)), 0);
+  assert.deepEqual(json(root, 'package.json').keywords, ['pi-package', 'git', 'cli']);
+  const r = lint(root, { env: { PATH: '' }, external: false });
+  assert.deepEqual(r.findings.filter((f) => f.severity === 'error'), []);
+});
