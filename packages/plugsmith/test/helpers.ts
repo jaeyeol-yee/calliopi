@@ -36,3 +36,13 @@ export const SKILL = (name: string, description = `Does ${name} things. Use when
   `---\nname: ${name}\ndescription: ${description}\n---\n\nInstructions for ${name}.\n`;
 
 export const CORE_SCHEMA = 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json';
+
+/** A plugin that passes every layer for all four clients. */
+export const good = () => ({
+  'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.' },
+  '.claude-plugin/plugin.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.', author: { name: 'T' } },
+  '.cursor-plugin/plugin.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.' },
+  'package.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.', keywords: ['pi-package'], pi: { skills: ['./skills'] } },
+  'skills/hello/SKILL.md': SKILL('hello'),
+});
+

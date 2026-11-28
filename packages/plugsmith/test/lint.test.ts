@@ -6,16 +6,7 @@ import { lintPlugin, lint } from '#lib/lint/index.ts';
 import { readPlugin } from '#lib/model.ts';
 import { claudeNameProblem } from '#lib/lint/clients.ts';
 import { main } from '#lib/commands.ts';
-import { tree, io, SKILL, CORE_SCHEMA } from '#test/helpers.ts';
-
-/** A plugin that passes every layer for all four clients. */
-export const good = () => ({
-  'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.' },
-  '.claude-plugin/plugin.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.', author: { name: 'T' } },
-  '.cursor-plugin/plugin.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.' },
-  'package.json': { name: 'demo', version: '1.0.0', description: 'Demo plugin for tests.', keywords: ['pi-package'], pi: { skills: ['./skills'] } },
-  'skills/hello/SKILL.md': SKILL('hello'),
-});
+import { tree, io, SKILL, CORE_SCHEMA, good } from '#test/helpers.ts';
 
 const rules = (files: Record<string, string | object>, clients?: any) => {
   const p = readPlugin(tree(files));
