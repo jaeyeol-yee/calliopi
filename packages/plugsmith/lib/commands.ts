@@ -4,4 +4,5 @@ import '#lib/commands/status.ts';
 import '#lib/commands/create.ts';
 import '#lib/commands/install.ts';
 import '#lib/commands/release.ts';
+import '#lib/commands/eval.ts';
 export { main, help } from '#lib/cli.ts';
