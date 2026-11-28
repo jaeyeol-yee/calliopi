@@ -89,7 +89,8 @@ function mcp(p: Plugin): Finding[] {
   const data = p.mcp.data!;
   const out: Finding[] = [];
   const version = schemaVersion(data.$schema, 'mcp');
-  if (!version) out.push({ rule: 'core.mcp-schema', severity: 'error', scope: 'core', file, message: `"$schema" must be "${schemaId('mcp')}" (or another known version)`, ref: `${SPEC}#721-discovery-and-configuration` });
+  if (data.$schema === undefined) out.push({ rule: 'core.mcp-schema', severity: 'warning', scope: 'core', file, message: `no "$schema": Claude Code and Cursor read this mcp.json, but strict Agent Plugins clients reject it; add "${schemaId('mcp', '1.0.0')}" and give each server a "type"`, ref: `${SPEC}#721-discovery-and-configuration` });
+  else if (!version) out.push({ rule: 'core.mcp-schema', severity: 'error', scope: 'core', file, message: `"$schema" ${JSON.stringify(data.$schema)} is not a known Agent Plugins version`, ref: `${SPEC}#721-discovery-and-configuration` });
   else out.push(...schemaFindings('mcp', data, version, file, 'core.mcp'));
   for (const [name, server] of Object.entries<Json>(data.mcpServers ?? {})) {
     if (!server || typeof server !== 'object') continue;

@@ -27,7 +27,8 @@ test('core: $schema, name, unknown fields, mcp, hooks, symlink escape', () => {
   has(rules({ ...good(), 'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: '1.0.0', skills: './x' } }), 'warning:core.unknown-field');
   has(rules({ ...good(), 'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: 1 } }), 'error:core.manifest');
   has(rules({ ...good(), 'plugin.json': '{ nope' }), 'error:core.manifest-json');
-  has(rules({ ...good(), 'mcp.json': { mcpServers: {} } }), 'error:core.mcp-schema');
+  has(rules({ ...good(), 'mcp.json': { mcpServers: {} } }), 'warning:core.mcp-schema');
+  has(rules({ ...good(), 'mcp.json': { $schema: 'https://x/mcp.schema.json', mcpServers: {} } }), 'error:core.mcp-schema');
   const mcp = (server: object) => ({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { s: server } });
   has(rules({ ...good(), 'mcp.json': mcp({ type: 'stdio', command: '../x' }) }), 'error:core.mcp-path');
   has(rules({ ...good(), 'mcp.json': mcp({ type: 'stdio', command: './bin/missing' }) }), 'error:core.mcp-path');

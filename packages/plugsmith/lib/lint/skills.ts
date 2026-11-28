@@ -20,7 +20,7 @@ export function skillFindings(p: Plugin, s: Skill): Finding[] {
   if (typeof fm.name !== 'string' || !fm.name) out.push(f('skills.name', 'error', '"name" is required', '#name-field'));
   else {
     if (fm.name.length > 64 || !NAME.test(fm.name)) out.push(f('skills.name', 'error', `name "${fm.name}": 1-64 lowercase letters, digits and single hyphens, no leading or trailing hyphen`, '#name-field'));
-    if (fm.name !== s.dir) out.push(f('skills.name-dir', 'error', `name "${fm.name}" must match its directory "${s.dir}" (Pi tolerates this; other clients skip the skill)`, '#name-field'));
+    if (fm.name !== s.dir) out.push(f('skills.name-dir', 'error', `name "${fm.name}" must match its directory "${s.dir}" (the Agent Skills spec requires it; Pi and Claude Code tolerate it, stricter clients skip the skill)`, '#name-field'));
   }
   if (typeof fm.description !== 'string' || !fm.description.trim()) out.push(f('skills.description', 'error', '"description" is required; clients do not load a skill without one', '#description-field'));
   else {
