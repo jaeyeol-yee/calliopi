@@ -1,0 +1,81 @@
+# ask_user: 모델이 선택지와 레이아웃 preview를 붙여 묻고, 사용자가 TUI에서 고른다.
+# preview는 모델이 XML로 구조만 적고 터미널이 그린다: 옆에 보이다가 ctrl+o로 크게, 질문이 둘이면 탭과 Submit.
+# c로 고른 답에 의견을 붙이면 모델이 답과 함께 받는다.
+title: ask_user
+project: admin-dashboard
+terminal:
+  width: 1400
+  height: 820
+tokensPerSecond: 90
+
+turns:
+  - prompt: 관리자 대시보드 첫 화면을 만들자. 레이아웃은 내가 고를게.
+    reply:
+      - thinking: 레이아웃 후보 두 개를 preview와 함께 보여 주고, 첫 화면에 넣을 지표도 같이 묻는다.
+      - tool: ask_user
+        args:
+          questions:
+            - id: layout
+              title: Layout
+              prompt: 대시보드 레이아웃을 어떻게 할까요?
+              choice: one
+              options:
+                - id: sidebar
+                  label: Sidebar
+                  detail: 왼쪽 내비게이션, 오른쪽에 지표 카드
+                  preview: >-
+                    <row><col flex="1" title="Nav"><list><item>Home</item><item>Reports</item><item>Settings</item></list></col>
+                    <col flex="3"><text style="title">Active users 1,284</text>
+                    <row><col title="Signups"><text>312</text></col><col title="Churn"><text>2.1%</text></col></row>
+                    <placeholder height="4">line chart</placeholder></col></row>
+                - id: tabs
+                  label: Top tabs
+                  detail: 위쪽 탭, 아래 전체 너비 차트
+                  preview: >-
+                    <col><row><button>Home</button><button>Reports</button><button>Settings</button></row>
+                    <text style="title">Active users 1,284</text><placeholder height="5">line chart</placeholder>
+                    <table><tr><th>Plan</th><th>Users</th><th>MRR</th></tr><tr><td>Pro</td><td>812</td><td>$9,744</td></tr><tr><td>Team</td><td>472</td><td>$14,160</td></tr></table></col>
+            - id: metrics
+              title: Metrics
+              prompt: 첫 화면에 어떤 지표를 둘까요?
+              choice: many
+              allowText: false
+              options:
+                - { id: users, label: Active users }
+                - { id: revenue, label: Revenue }
+                - { id: churn, label: Churn }
+      - text: |
+          **Top tabs** 레이아웃에 **Active users**, **Churn** 지표로 첫 화면을 만들겠습니다.
+          말씀하신 대로 사용자 추이는 막대그래프로 그리고, 그 아래 요금제별 표를 두는 구성부터 시작합니다.
+    wait: 대시보드 레이아웃을 어떻게
+    pause: 2.5s
+
+  # 두 번째 안 보기 → ctrl+o로 크게 → 돌아와 의견 달기 → 선택 → 지표 두 개 → 확인 → 제출
+  - tape: |
+      Down
+      Sleep 2.5s
+      Ctrl+O
+      Sleep 3s
+      Escape
+      Sleep 1s
+      Type "c"
+      Sleep 800ms
+      Type "차트는 막대그래프로"
+      Sleep 800ms
+      Enter
+      Sleep 1.5s
+      Enter
+      Sleep 1.5s
+      Space
+      Sleep 600ms
+      Down
+      Sleep 400ms
+      Down
+      Sleep 400ms
+      Space
+      Sleep 1.2s
+      Enter
+      Sleep 2.5s
+      Enter
+    wait: 구성부터 시작합니다
+    pause: 3s

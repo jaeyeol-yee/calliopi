@@ -18,7 +18,8 @@
       "./packages/calliopi-fanout/extensions",
       "./packages/calliopi-workflows/extensions",
       "./packages/calliopi-agents/extensions",
-      "./packages/plugsmith/extensions"
+      "./packages/plugsmith/extensions",
+      "./packages/calliopi-ask/extensions"
     ],
     "skills": [
       "./packages/context/skills"
