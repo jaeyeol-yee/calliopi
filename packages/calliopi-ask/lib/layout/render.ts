@@ -8,15 +8,42 @@
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import type { Align, Node, Style } from '#lib/layout/tree.ts';
 
-export type PaintStyle = Style | 'border' | 'dim';
+export type PaintStyle = Style | 'border' | 'dim' | 'warning';
 export type Paint = (style: PaintStyle, text: string) => string;
 export const plain: Paint = (_s, t) => t;
 
 /** Smallest content width a child may get before its row turns into a column. */
 export const MIN_CONTENT = 8;
+/** A single word longer than this may be broken rather than force a column. */
+export const MAX_WORD = 20;
 
 const boxed = (n: Node) => (n.kind === 'row' || n.kind === 'col') && (n.border ?? Boolean(n.title));
-const minWidth = (n: Node) => MIN_CONTENT + (boxed(n) ? 4 : 0);
+const longestWord = (s: string | undefined) => Math.min(MAX_WORD, Math.max(0, ...(s ?? '').split(/\s+/).map((w) => visibleWidth(w))));
+
+/**
+ * Width below which `n` would break words: the longest word of its text (capped), list marks
+ * included; rows add their children and gaps, columns take the widest child; boxes add 4.
+ */
+export function minWidth(n: Node): number {
+  let content: number;
+  switch (n.kind) {
+    case 'row': {
+      const kids = n.children ?? [];
+      content = kids.reduce((a, c) => a + minWidth(c), 0) + (n.gap ?? 1) * Math.max(0, kids.length - 1);
+      break;
+    }
+    case 'col': content = Math.max(0, ...(n.children ?? []).map(minWidth)); break;
+    case 'list': content = Math.max(0, ...(n.items ?? []).map(longestWord)) + (n.ordered ? `${n.items?.length ?? 0}. `.length : 2); break;
+    case 'button': content = Math.min(MAX_WORD, visibleWidth(n.text ?? '') + 4); break;
+    case 'input': content = longestWord(n.text) + 6; break;
+    case 'field': content = Math.max(longestWord(n.label), longestWord(n.text)); break;
+    case 'table': { const cols = Math.max(n.header?.length ?? 0, ...(n.rows ?? []).map((r) => r.length)); content = cols * 3 + 3 * Math.max(0, cols - 1); break; }
+    case 'placeholder': content = longestWord(n.text) + 2; break;
+    case 'text': content = longestWord(n.text); break;
+    default: content = 1;
+  }
+  return Math.max(1, content) + (boxed(n) ? 4 : 0);
+}
 
 function pad(line: string, width: number, align: Align = 'left'): string {
   const w = visibleWidth(line);
@@ -139,8 +166,9 @@ function row(n: Node, width: number, paint: Paint): string[] {
   const kids = n.children ?? [];
   const gap = n.gap ?? 1;
   const widths = split(Math.max(kids.length, width - gap * (kids.length - 1)), kids.map((c) => c.flex ?? 1));
-  // Too narrow for any child: this row becomes a column (blank line between, as gap 1).
-  if (kids.some((c, i) => widths[i]! < minWidth(c))) return col({ ...n, kind: 'col', gap: Math.min(1, gap) as 0 | 1 }, width, paint);
+  // Too narrow for any child (it would break words, or get under 8 columns of content): this row
+  // becomes a column (blank line between, as gap 1).
+  if (kids.some((c, i) => widths[i]! < Math.max(minWidth(c), MIN_CONTENT + (boxed(c) ? 4 : 0)))) return col({ ...n, kind: 'col', gap: Math.min(1, gap) as 0 | 1 }, width, paint);
   const first = kids.map((c, i) => draw(c, widths[i]!, paint));
   const height = Math.max(...first.map((l) => l.length));
   const cells = kids.map((c, i) => (first[i]!.length === height ? first[i]! : draw(c, widths[i]!, paint, height)));
