@@ -28,7 +28,8 @@
   "scripts": {
     "postinstall": "node scripts/prepare-pty.ts",
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "smoke": "node scripts/selection-smoke.ts"
   },
   "engines": {
     "node": ">=22.18"

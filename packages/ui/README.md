@@ -42,17 +42,19 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 
 ## UI override: footer 슬롯
 
-`lib/ui-override/footer-slot.ts`의 `FooterSlot`은 Pi footer 첫 줄(`~/repo (branch)`)의 오른쪽 빈 공간을 슬롯으로 씁니다. Pi footer는 그대로 두고, 그 자리에 한 줄짜리 non-capturing overlay를 그립니다. 확장은 `slot.set(key, text)`로 조각을 채우거나 지웁니다. 여러 조각은 key 순서로 두 칸 띄워 잇습니다.
+`lib/ui-override/footer-slot.ts`의 `FooterSlot`은 Pi footer 첫 줄(`~/repo (branch)`)의 오른쪽 빈 공간을 슬롯으로 씁니다. Pi의 `FooterComponent.render`를 감싸서 footer가 그리는 첫 줄 끝에 슬롯을 오른쪽 정렬로 붙입니다. 확장은 `slot.set(key, text)`로 조각을 채우거나 지웁니다. 여러 조각은 key 순서로 두 칸 띄워 잇습니다.
 
 ```text
 ~/calliopi (feat/x)                         onto jaeyeol-yee/calliopi#4 open   ← 슬롯
 ↑52 R4.2k W2.1k 1.7%/128k (auto)                          (faux) demo • medium
 ```
 
-- **위치**: TUI 트리에서 Pi의 footer 컴포넌트를 찾아 매 프레임 터미널 폭으로 그려 보고, footer 줄 수(2줄, 상태 문구가 있으면 3줄)에 맞춰 첫 줄로 옮깁니다. 첫 줄과 슬롯 사이에 2칸이 남지 않으면 숨깁니다.
-- **overlay 옵션 갱신**: Pi는 넘겨받은 overlay 옵션 객체를 저장해 두고 매 프레임 다시 읽습니다. 슬롯은 이 객체의 `width`(조각을 바꿀 때)와 `offsetY`(그릴 때)를 바꿔 크기와 위치를 맞춥니다. overlay는 자기 폭만큼 아래 내용을 덮으므로 폭은 텍스트 폭과 같아야 합니다.
-- **footer가 없을 때**: 다른 확장이 footer를 교체하면 Pi footer를 찾지 못하므로 슬롯을 숨깁니다(재탐색은 초당 한 번).
-- Pi의 내부 구조에 기대므로 Pi를 업데이트하면 `test/footer-slot.test.ts`로 확인하세요. pi-tui의 실제 overlay 합성기로 위치를 검증합니다.
+- **위치**: footer가 몇 줄이든(2줄, 상태 문구가 있으면 3줄) 첫 줄에만 붙습니다. 첫 줄과 슬롯 사이에 2칸이 남지 않으면 붙이지 않습니다. footer가 돌려준 배열은 고치지 않고 새 배열을 돌려줍니다.
+- **좁을 때**: 조각을 여러 형태로 줄 수 있습니다(`slot.set(key, [넓은 것, …,좁은 것])`). 들어가는 가장 넓은 형태를 그리고, 어느 것도 안 들어가면 숨깁니다. 브랜치 상태는 `onto owner/repo#N open` → `repo#N open` → `#N open` 순입니다.
+- **다시 그리기**: 조각을 바꾸면 아무도 쓰지 않는 상태 키를 `ctx.ui.setStatus(key, undefined)`로 지워 Pi가 다시 그리게 합니다. 화면에는 아무것도 더하지 않습니다.
+- **overlay를 쓰지 않는 이유**: 예전에는 그 자리에 non-capturing overlay를 띄웠습니다. 그런데 fullscreen 모드에서 overlay가 하나라도 보이면 Pi(pi-tui `hasOverlay()`)가 마우스 선택을 대화 기록의 스크롤 영역에 연결하지 않아, 드래그로 화면 끝을 넘어가며 고르는 자동 스크롤과 스크롤바 끌기가 막혔습니다. `npm run smoke`(`scripts/selection-smoke.ts`)가 실제 Pi에서 슬롯이 그려지는지와 드래그 자동 스크롤을 함께 확인합니다.
+- **footer가 없을 때**: 다른 확장이 footer를 바꾸면(`setFooter`) Pi의 `FooterComponent`가 그려지지 않으므로 슬롯도 보이지 않습니다.
+- **해제**: `unmount`가 원래 render를 되돌립니다. `/reload`로 다시 mount해도 두 번 감싸지 않습니다.
 
 ## 브랜치 상태 (`/cl-branch`)
 
