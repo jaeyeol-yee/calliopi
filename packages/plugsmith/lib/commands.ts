@@ -1,4 +1,5 @@
 // Every command module registers itself on import; import this to get the full CLI.
 import '#lib/commands/lint.ts';
 import '#lib/commands/status.ts';
+import '#lib/commands/create.ts';
 export { main, help } from '#lib/cli.ts';
