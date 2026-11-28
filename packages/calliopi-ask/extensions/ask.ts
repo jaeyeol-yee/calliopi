@@ -45,6 +45,8 @@ async function askRpc(ctx: any, questions: Question[]): Promise<Result> {
       const text = other ? (await ctx.ui.input(`${q.prompt} (anything else? leave empty to skip)`, ''))?.trim() : undefined;
       answers[q.id] = { options: picked, ...(text ? { text } : {}) };
     }
+    const comment = (await ctx.ui.input(`${q.title}: comment (optional, leave empty to skip)`, ''))?.trim();
+    if (comment) answers[q.id]!.comment = comment;
   }
   return { status: 'answered', answers };
 }
@@ -90,6 +92,7 @@ export default function ask(pi: ExtensionAPI) {
           done(state.done === 'cancelled' ? { status: 'cancelled' } : { status: 'answered', answers: state.done.answers });
         };
         editor.onSubmit = (value) => { state = submitText(state, value); editor.setText(''); refresh(); settle(); };
+        const openEditor = (prev: State) => { if (state.editing === 'comment' && !prev.editing) editor.setText(state.comment[state.tab] ?? ''); };
         return {
           render(width: number) {
             if (cache?.width === width) return cache.lines;
@@ -100,10 +103,12 @@ export default function ask(pi: ExtensionAPI) {
           invalidate() { cache = undefined; },
           handleInput(data: string) {
             if (state.editing && !matchesKey(data, Key.escape)) { editor.handleInput(data); refresh(); return; }
-            const action = KEYS.find(([k]) => matchesKey(data, k))?.[1];
+            const action = data === 'c' ? 'comment' : KEYS.find(([k]) => matchesKey(data, k))?.[1];
             if (!action) return;
             if (state.editing && action === 'escape') editor.setText('');
+            const prev = state;
             state = step(state, action);
+            openEditor(prev);
             refresh();
             settle();
           },
@@ -126,7 +131,7 @@ export default function ask(pi: ExtensionAPI) {
       const lines = qs.map((q) => {
         const a = r.answers[q.id];
         const said = [...q.options.filter((o) => a?.options.includes(o.id)).map((o) => o.label), ...(a?.text ? [`"${a.text}"`] : [])].join(', ');
-        return `${theme.fg('success', '✓ ')}${theme.fg('muted', `${q.title}: `)}${theme.fg('accent', said || '—')}`;
+        return `${theme.fg('success', '✓ ')}${theme.fg('muted', `${q.title}: `)}${theme.fg('accent', said || '—')}${a?.comment ? theme.fg('muted', `  💬 ${a.comment}`) : ''}`;
       });
       return new Text(lines.join('\n'), 0, 0);
     },

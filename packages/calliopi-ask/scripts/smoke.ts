@@ -58,18 +58,21 @@ async function run(cols: number, keys: { send: string; until: (s: string) => boo
 
 const has = (...words: string[]) => (s: string) => words.every((w) => s.includes(w));
 
-// Wide: preview beside the options; second option, then ctrl+o and back, then two metrics, submit.
+// Wide: preview beside the options; second option, ctrl+o and back, a comment, two metrics, submit.
 await run(120, [
   { label: 'question screen with the preview beside', until: has('대시보드 레이아웃', '1. Sidebar', '┌ Sidebar', '┌ Nav', 'Signups'), send: '\x1b[B' },
   { label: 'second option previewed', until: has('┌ Top tabs', 'line chart'), send: '\x0f' },
   { label: 'ctrl+o: preview alone', until: (s) => s.includes('Esc/ctrl+o back') && !s.includes('1. Sidebar'), send: '\x1b' },
-  { label: 'back to the options', until: has('1. Sidebar', '> 2. Top tabs'), send: '\r' },
+  { label: 'back to the options', until: has('1. Sidebar', '> 2. Top tabs'), send: 'c' },
+  { label: 'comment editor', until: has('Comment on "Layout"'), send: '차트는 막대그래프로' },
+  { label: 'comment typed', until: has('차트는 막대그래프로'), send: '\r' },
+  { label: 'comment shown, still on the question', until: has('💬 차트는 막대그래프로', '> 2. Top tabs'), send: '\r' },
   { label: 'Data tab', until: has('Which metrics?', '[ ] Users'), send: ' ' },
   { label: 'Users picked', until: has('[x] Users'), send: '\x1b[B ' },
   { label: 'Revenue picked', until: has('[x] Revenue'), send: '\r' },
-  { label: 'review', until: has('Review your answers', 'Layout: Top tabs', 'Data: Users, Revenue'), send: '\r' },
+  { label: 'review', until: has('Review your answers', 'Layout: Top tabs', '💬 차트는 막대그래프로', 'Data: Users, Revenue'), send: '\r' },
 ], (r) => {
-  if (JSON.stringify(r) !== JSON.stringify({ status: 'answered', answers: { layout: { options: ['b'] }, data: { options: ['u', 'r'] } } })) throw new Error(`unexpected result ${JSON.stringify(r)}`);
+  if (JSON.stringify(r) !== JSON.stringify({ status: 'answered', answers: { layout: { options: ['b'], comment: '차트는 막대그래프로' }, data: { options: ['u', 'r'] } } })) throw new Error(`unexpected result ${JSON.stringify(r)}`);
 });
 
 // Narrow: preview below; type an answer instead of choosing; then Esc on the second tab cancels.

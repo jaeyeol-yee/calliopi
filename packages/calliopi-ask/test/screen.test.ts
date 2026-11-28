@@ -22,7 +22,7 @@ test('one question: Enter on an option answers at once', () => {
 
 test('free text replaces the choice for a one-choice question', () => {
   let s = run(init(request()), 'down', 'down', 'enter');
-  assert.equal(s.editing, true);
+  assert.equal(s.editing, 'answer');
   assert.equal(step(s, 'escape').editing, false);
   s = submitText(s, '  둘 다 아님  ');
   assert.deepEqual(s.done, { answers: { layout: { options: [], text: '둘 다 아님' } } });
@@ -65,4 +65,22 @@ test('wide screens put the preview beside the options, narrow ones below; every 
   // The preview area keeps one height across options, so moving does not shift the screen.
   assert.equal(render(step(s, 'down'), 110).length, wide.length);
   assert.equal(render(step(s, 'down'), 60).length, narrow.length);
+});
+
+test('comments stay with the choice; empty clears; they show on the screen and in the review', () => {
+  let s = step(init(request([many])), 'comment');
+  assert.equal(s.editing, 'comment');
+  s = submitText(s, '  차트는 막대그래프로 ');
+  assert.equal(s.editing, false);
+  assert.equal(s.tab, 0);                                  // a comment does not move on
+  assert.match(render(s, 70).join('\n'), /💬 차트는 막대그래프로/);
+  s = run(s, 'down', 'enter', 'space', 'enter');           // Top tabs, Users
+  assert.match(render(s, 70).join('\n'), /Layout: Top tabs[\s\S]*💬 차트는 막대그래프로/);
+  s = step(s, 'enter');
+  assert.deepEqual(s.done, { answers: { layout: { options: ['b'], comment: '차트는 막대그래프로' }, data: { options: ['u'] } } });
+  const cleared = submitText(step(submitText(step(init(request()), 'comment'), 'x'), 'comment'), '');
+  assert.equal(cleared.comment[0], '');
+  // A typed answer and a comment can go together.
+  const both = submitText(run(submitText(step(init(request()), 'comment'), 'note'), 'down', 'down', 'enter'), 'neither');
+  assert.deepEqual(both.done, { answers: { layout: { options: [], text: 'neither', comment: 'note' } } });
 });

@@ -6,11 +6,12 @@
 //   several:        a tab per question and a Submit tab; Tab/←→ move between them
 //   preview:        next to the options when the screen is wide, below them when narrow;
 //                   ctrl+o shows the focused preview alone, as wide as the screen
+//   comment:        c adds a remark to the current question's answer; it stays with the choice
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import { draw, plain, type Paint } from '#lib/layout/render.ts';
 import type { Answer, Question } from '#lib/request.ts';
 
-export type Action = 'up' | 'down' | 'left' | 'right' | 'tab' | 'backtab' | 'enter' | 'space' | 'escape' | 'expand';
+export type Action = 'up' | 'down' | 'left' | 'right' | 'tab' | 'backtab' | 'enter' | 'space' | 'escape' | 'expand' | 'comment';
 
 export type State = {
   questions: Question[];
@@ -18,8 +19,9 @@ export type State = {
   cursor: number[];
   picked: Set<string>[];
   text: string[];
-  /** Typing a free-text answer for the current question. */
-  editing: boolean;
+  comment: string[];
+  /** Typing into the editor: a free-text answer or a comment for the current question. */
+  editing: false | 'answer' | 'comment';
   /** ctrl+o: the focused preview alone. */
   expanded: boolean;
   scroll: number;
@@ -28,7 +30,7 @@ export type State = {
 
 export const init = (questions: Question[]): State => ({
   questions, tab: 0, cursor: questions.map(() => 0), picked: questions.map(() => new Set()), text: questions.map(() => ''),
-  editing: false, expanded: false, scroll: 0,
+  comment: questions.map(() => ''), editing: false, expanded: false, scroll: 0,
 });
 
 const multi = (s: State) => s.questions.length > 1;
@@ -42,7 +44,8 @@ export function answers(s: State): Record<string, Answer> {
   return Object.fromEntries(s.questions.map((q, i) => {
     const options = q.options.filter((o) => s.picked[i]!.has(o.id)).map((o) => o.id);
     const text = s.text[i]!.trim();
-    return [q.id, { options, ...(text ? { text } : {}) }];
+    const comment = s.comment[i]!.trim();
+    return [q.id, { options, ...(text ? { text } : {}), ...(comment ? { comment } : {}) }];
   }));
 }
 
@@ -75,6 +78,7 @@ export function step(s: State, a: Action): State {
     case 'up': return setCursor(Math.max(0, cur - 1));
     case 'down': return setCursor(Math.min(rows(q) - 1, cur + 1));
     case 'expand': return q.options[cur]?.preview ? { ...s, expanded: true, scroll: 0 } : s;
+    case 'comment': return { ...s, editing: 'comment' };
     case 'space': {
       if (q.choice !== 'many' || isTextRow(q, cur)) return s;
       const picked = s.picked.map((p, i) => (i === s.tab ? new Set(p) : p));
@@ -84,7 +88,7 @@ export function step(s: State, a: Action): State {
       return { ...s, picked };
     }
     case 'enter': {
-      if (isTextRow(q, cur)) return { ...s, editing: true };
+      if (isTextRow(q, cur)) return { ...s, editing: 'answer' };
       if (q.choice === 'many') return answered(s, s.tab) ? next(s) : step(s, 'space');
       const picked = s.picked.map((p, i) => (i === s.tab ? new Set([q.options[cur]!.id]) : p));
       const text = s.text.map((t, i) => (i === s.tab ? '' : t));
@@ -94,9 +98,10 @@ export function step(s: State, a: Action): State {
   return s;
 }
 
-/** The free-text answer for the current question was submitted. */
+/** The editor was submitted: a comment (stays on the question; empty clears it) or a typed answer. */
 export function submitText(s: State, value: string): State {
   const v = value.trim();
+  if (s.editing === 'comment') return { ...s, comment: s.comment.map((c, i) => (i === s.tab ? v : c)), editing: false };
   if (!v) return { ...s, editing: false };
   const text = s.text.map((t, i) => (i === s.tab ? v : t));
   const q = s.questions[s.tab]!;
@@ -132,6 +137,8 @@ function optionLines(s: State, w: number, paint: Paint): string[] {
     const l = fit(`${focus ? '> ' : '  '}${i + 1}. ${typed ? `✎ ${typed}` : 'Type an answer…'}`, w);
     out.push(focus ? paint('accent', l) : paint(typed ? 'normal' : 'muted', l));
   }
+  const comment = s.comment[s.tab]!.trim();
+  if (comment) out.push(...wrapped('  💬 ', paint('accent', comment), w));
   return out;
 }
 
@@ -166,6 +173,7 @@ export function render(s: State, width: number, paint: Paint = plain, editor: st
       const a = answers(s)[q.id]!;
       const said = [...q.options.filter((o) => a.options.includes(o.id)).map((o) => o.label), ...(a.text ? [`"${a.text}"`] : [])].join(', ');
       out.push(...wrapped(`  ${q.title}: `, said || paint('warning', '(not answered)'), w));
+      if (a.comment) out.push(...wrapped('     💬 ', paint('muted', a.comment), w));
     });
     const ready = s.questions.every((_, i) => answered(s, i));
     out.push('', ...wrapped(' ', paint('dim', ready ? 'Enter submit · ←/Tab back · Esc cancel' : 'Answer every question first · ←/Tab back · Esc cancel'), w), paint('border', '─'.repeat(w)));
@@ -196,9 +204,9 @@ export function render(s: State, width: number, paint: Paint = plain, editor: st
     const h = Math.min(MAX_PREVIEW - 6, Math.max(...previews.map((o) => draw(o.preview!, w - 4).length)));
     out.push(...previewBox(s, w, h, paint));
   }
-  if (s.editing) out.push('', ...wrapped(' ', paint('muted', 'Your answer:'), w), ...editor.map((l) => fit(` ${l}`, w)));
-  const keys = s.editing ? 'Enter submit · Esc back'
-    : [ '↑↓ move', q.choice === 'many' ? 'Space toggle · Enter next' : 'Enter choose', previews.length ? 'ctrl+o preview' : '', multi(s) ? 'Tab next question' : '', 'Esc cancel'].filter(Boolean).join(' · ');
+  if (s.editing) out.push('', ...wrapped(' ', paint('muted', s.editing === 'comment' ? `Comment on "${q.title}" (empty clears it):` : 'Your answer:'), w), ...editor.map((l) => fit(` ${l}`, w)));
+  const keys = s.editing ? (s.editing === 'comment' ? 'Enter save · Esc back' : 'Enter submit · Esc back')
+    : ['↑↓ move', q.choice === 'many' ? 'Space toggle · Enter next' : 'Enter choose', 'c comment', previews.length ? 'ctrl+o preview' : '', multi(s) ? 'Tab next question' : '', 'Esc cancel'].filter(Boolean).join(' · ');
   out.push('', ...wrapped(' ', paint('dim', keys), w), paint('border', '─'.repeat(w)));
   return out.map((l) => fit(l, w));
 }

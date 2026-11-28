@@ -65,7 +65,7 @@ const COMMON_GUIDE = [
   'Each question has 2-6 options. choice "one" takes a single option, "many" any number; the user can also type an answer unless allowText is false.',
   'An option may carry a preview: a small layout drawn in the terminal next to the options, for choices that differ in how something looks (screen layouts, cards, forms, tables). Leave it out where a picture adds nothing.',
   'Layouts are boxes in rows and columns: you give the structure and words, the terminal draws borders and fits widths. flex 1-3 sets how a row shares its width.',
-  'The result is JSON: {"status": "answered" | "cancelled" | "unavailable" | "invalid", "answers": {questionId: {"options": [optionId…], "text"?: string}}, "errors"?: [...]}. On "invalid", fix what the errors name and call again.',
+  'The result is JSON: {"status": "answered" | "cancelled" | "unavailable" | "invalid", "answers": {questionId: {"options": [optionId…], "text"?: string, "comment"?: string}}, "errors"?: [...]}. text is an answer the user typed instead of choosing; comment is a remark the user added to the answer, so act on it together with the answer. On "invalid", fix what the errors name and call again.',
 ];
 
 const XML_GUIDE = [
@@ -134,7 +134,8 @@ export function readRequest(params: any, format: PreviewFormat): { questions?: Q
   return problems.length ? { problems } : { questions, problems };
 }
 
-export type Answer = { options: string[]; text?: string; note?: string };
+/** options/text are the answer; comment is a remark the user attached to it. */
+export type Answer = { options: string[]; text?: string; comment?: string };
 export type Result =
   | { status: 'answered'; answers: Record<string, Answer> }
   | { status: 'cancelled' }
