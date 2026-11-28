@@ -87,6 +87,11 @@ test('cursor: copies into plugins/local, reload copies again, uninstall restores
   fs.writeFileSync(path.join(dev, 'skills', 'hello', 'extra.md'), 'new');
   assert.equal(await main(['reload', '--client', 'cursor'], io(dev, env)), 0);
   assert.ok(fs.existsSync(path.join(local, 'skills', 'hello', 'extra.md')));
+  const st = io(dev, env);
+  await main(['status', '--client', 'cursor', '--json'], st);
+  const cur = JSON.parse(st.stdout[0]!).clients[0];
+  assert.deepEqual(cur.copies.map((x: any) => [x.id, x.dev]), [['demo@local', true], ['demo@mkt', false]]);
+  assert.deepEqual(cur.notes.filter((n: string) => /gone/.test(n)), []);
   assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
   assert.equal(read(path.join(local, 'plugin.json')), '{"name":"demo","version":"0.9.0"}\n');
   assert.ok(!fs.existsSync(path.join(local, 'skills')));
@@ -112,7 +117,7 @@ test('claude round trip with the real CLI', { skip: !it || !detect('claude').fou
   const st = io(dev, env);
   await main(['status', '--client', 'claude', '--json'], st);
   const copies = JSON.parse(st.stdout[0]!).clients[0].copies;
-  assert.deepEqual(copies.map((x: any) => [x.id, x.enabled, x.dev]), [['demo@demo', true, false]]);
+  assert.deepEqual(copies.map((x: any) => [x.id, x.enabled, x.dev]), [['demo@demo', true, true]]);
   // The plugin is its own marketplace: the file is in the plugin, nothing is linked elsewhere.
   assert.ok(fs.existsSync(path.join(dev, '.claude-plugin', 'marketplace.json')));
   assert.equal(await main(['uninstall', '--yes'], io(dev, env)), 0);
