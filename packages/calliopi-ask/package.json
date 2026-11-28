@@ -1,0 +1,40 @@
+{
+  "name": "@calliopi/calliopi-ask",
+  "version": "1.7.0",
+  "private": true,
+  "description": "ask_user: questions with choices and layout previews, answered in Pi's TUI. The same request format and result for every model; previews are layouts (XML) the terminal draws, not ASCII the model draws.",
+  "type": "module",
+  "calliopi": {
+    "layer": "app"
+  },
+  "imports": {
+    "#lib/*": "./lib/*",
+    "#extensions/*": "./extensions/*",
+    "#test/*": "./test/*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@types/node": "^22",
+    "typescript": "^5.9"
+  },
+  "keywords": [
+    "pi-package"
+  ]
+}
