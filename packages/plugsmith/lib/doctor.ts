@@ -9,6 +9,10 @@
 //            only plugin.json (Agent Plugins): skills and MCP (cursor.com/docs/reference/plugins)
 //   grokbot  the first of .cursor-plugin/plugin.json, .claude-plugin/plugin.json, plugin.json,
 //            against the manifest schema of Grok Bot 1.3.0 (schemas/grokbot). Manifest only.
+//
+// Cursor and Grok Bot are "maybe" when they would read a fallback manifest rather than
+// .cursor-plugin/plugin.json: it loads, but how they treat a plugin in another client's format is
+// less certain than in their own.
 import fs from 'node:fs';
 import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -19,11 +23,11 @@ import { lintPlugin } from '#lib/lint/index.ts';
 import type { Finding } from '#lib/lint/types.ts';
 import type { Json, JsonFile, Plugin } from '#lib/model.ts';
 
-export type Verdict = 'ok' | 'issues' | 'no';
+export type Verdict = 'ok' | 'maybe' | 'issues' | 'no';
 
 export type Diagnosis = {
   client: Target;
-  /** ok: loads cleanly; issues: loads, with problems or parts it ignores; no: cannot load it. */
+  /** ok: loads cleanly; maybe: loads cleanly, from a fallback manifest; issues: loads, with problems or parts it ignores; no: cannot load it. */
   verdict: Verdict;
   /** The manifest this client reads, relative to the plugin root. */
   manifest?: string;
@@ -120,7 +124,12 @@ function diagnoseClient(client: Client, p: Plugin, have: Partial<Record<Componen
       verdict = 'no';
     }
   }
-  if (client === 'cursor' && manifest === 'plugin.json' && ignores.length) notes.push('Cursor reads only skills and MCP from an Agent Plugins plugin.json; add .cursor-plugin/plugin.json for the rest');
+  if (client === 'cursor' && manifest === 'plugin.json') {
+    notes.push(ignores.length
+      ? 'Cursor reads only skills and MCP from an Agent Plugins plugin.json; add .cursor-plugin/plugin.json for the rest'
+      : 'fallback: no .cursor-plugin/plugin.json, Cursor reads the Agent Plugins plugin.json');
+    if (verdict === 'ok') verdict = 'maybe';
+  }
   if (findings.some((f) => blocking(f, manifest))) verdict = 'no';
   if (verdict !== 'no' && !loads.length) { notes.push('nothing for this client to load'); verdict = 'issues'; }
   const name = { pi: p.pkg.data?.name, claude: p.claude.exists ? p.claude.data?.name : path.basename(p.root), codex: (p.core.data ?? p.codex.data)?.name, cursor: (p.cursor.data ?? p.core.data)?.name }[client];
@@ -189,7 +198,9 @@ function diagnoseGrokbot(p: Plugin): Diagnosis {
     : grokbotManifestFindings(file.data!, manifest);
   const shown = findings.filter((f) => f.severity !== 'info');
   notes.push(...findings.filter((f) => f.severity === 'info').map((f) => f.message));
-  const verdict: Verdict = shown.some((f) => f.severity === 'error') ? 'no' : shown.length ? 'issues' : 'ok';
+  const fallback = manifest !== '.cursor-plugin/plugin.json';
+  if (fallback) notes.push(`fallback: no .cursor-plugin/plugin.json, Grok Bot reads ${manifest}`);
+  const verdict: Verdict = shown.some((f) => f.severity === 'error') ? 'no' : shown.length ? 'issues' : fallback ? 'maybe' : 'ok';
   return { ...base, verdict, name: file.data?.name, findings: shown, notes };
 }
 
