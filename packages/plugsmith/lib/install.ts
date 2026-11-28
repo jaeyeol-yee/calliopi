@@ -224,9 +224,46 @@ function planCursor(p: Plugin, c: Ctx): Plan {
 
 export const planners: Record<Client, (p: Plugin, c: Ctx) => Plan> = { pi: planPi, claude: planClaude, codex: planCodex, cursor: planCursor };
 
+// ---------------------------------------------------------------- earlier installs this one supersedes
+/** The id plugsmith installed for a Claude or Codex entry (`name@marketplace`). */
+export const entryDevId = (e: Entry): string | undefined => {
+  for (const s of e.steps) if (s.kind === 'cli' && s.argv[1] === 'plugin' && (s.argv[2] === 'install' || s.argv[2] === 'add')) return s.argv[3];
+  return undefined;
+};
+
+const scopeFor = (client: Client, local: boolean): Entry['scope'] =>
+  !local ? 'user' : client === 'pi' ? 'project' : client === 'claude' ? 'local' : 'user';
+
+/** The id this checkout installs under now, for Claude and Codex. */
+function currentDevId(p: Plugin, client: Client): string | undefined {
+  if (client !== 'claude' && client !== 'codex') return undefined;
+  const name = nameFor(p, client);
+  return name && `${name}@${selfMarket(p.root, client, name).market}`;
+}
+
+/**
+ * plugsmith installs on record that this install replaces: this checkout under an earlier plugin or
+ * marketplace name, or a checkout that was moved (its directory is gone) with the same name or id.
+ * Left in place they keep the old copy enabled next to the new one, or block the marketplace.
+ */
+export function staleEntries(p: Plugin, env: Env, clients: Client[], local: boolean): Entry[] {
+  return readJournal(env).filter((e) => {
+    if (!clients.includes(e.client) || e.scope !== scopeFor(e.client, local)) return false;
+    const name = nameFor(p, e.client);
+    const dev = currentDevId(p, e.client);
+    const was = entryDevId(e);
+    if (e.source === p.root) return e.name !== name || Boolean(dev && was && was !== dev);
+    return !fs.existsSync(e.source) && (e.name === name || Boolean(dev && was === dev));
+  });
+}
+
 // ---------------------------------------------------------------- apply and undo
-/** Reverse steps, newest first. Returns problems that stopped a step. */
-export function undoSteps(env: Env, steps: Step[], name?: string): string[] {
+/**
+ * Reverse steps, newest first. Returns problems that stopped a step. A file under `keepEdited` that
+ * changed since plugsmith wrote it is the user's own edit (a renamed marketplace in the plugin) and is
+ * kept without a problem.
+ */
+export function undoSteps(env: Env, steps: Step[], name?: string, keepEdited?: string): string[] {
   const problems: string[] = [];
   for (const s of [...steps].reverse()) {
     try {
@@ -236,6 +273,7 @@ export function undoSteps(env: Env, steps: Step[], name?: string): string[] {
         if (s.backup) fs.cpSync(s.backup, s.dir, { recursive: true });
       } else if (s.kind === 'file') {
         const now = fs.existsSync(s.file) ? fs.readFileSync(s.file, 'utf8') : undefined;
+        if (now !== s.after && keepEdited && !path.relative(keepEdited, s.file).startsWith('..')) continue;
         if (now !== s.after) { problems.push(`${s.file} changed after plugsmith wrote it; not restored (the original is in ${s.backup ?? 'no backup: it did not exist'})`); continue; }
         if (s.before === undefined) fs.rmSync(s.file);
         else fs.writeFileSync(s.file, s.before);
@@ -263,8 +301,8 @@ export function apply(plan: Plan, c: Ctx, source: string): Entry {
   return entry;
 }
 
-export function remove(env: Env, entry: Entry): string[] {
-  const problems = undoSteps(env, entry.steps, entry.name);
+export function remove(env: Env, entry: Entry, keepEdited?: string): string[] {
+  const problems = undoSteps(env, entry.steps, entry.name, keepEdited);
   writeJournal(env, readJournal(env).filter((e) => e.id !== entry.id));
   return problems;
 }

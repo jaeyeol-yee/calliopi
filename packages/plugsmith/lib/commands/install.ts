@@ -1,8 +1,9 @@
+import fs from 'node:fs';
 import { register, target, emit, approve, type Io } from '#lib/cli.ts';
 import { lint } from '#lib/lint/index.ts';
 import { readPlugin, targets, type Plugin } from '#lib/model.ts';
-import { apply, newCtx, planners, remove, copyPlugin, cli, type Plan } from '#lib/install.ts';
-import { findEntries } from '#lib/journal.ts';
+import { apply, newCtx, planners, remove, copyPlugin, cli, staleEntries, type Plan } from '#lib/install.ts';
+import { findEntries, type Entry } from '#lib/journal.ts';
 import { cursorLocal } from '#lib/clients/state.ts';
 import type { Options } from '#lib/args.ts';
 import type { Client } from '#lib/clients/detect.ts';
@@ -28,6 +29,8 @@ register('install', {
       return 1;
     }
     const ctx = newCtx(io.env, io.cwd, o.local);
+    const stale = staleEntries(p, io.env, clients, o.local);
+    if (stale.length) return replaceStale(o, io, p, clients, ctx, stale);
     const plans = clients.map((c) => planners[c](p, ctx));
     const todo = plans.filter((pl) => !pl.blocked && pl.actions.length);
     const text = formatPlan(plans);
@@ -47,6 +50,41 @@ register('install', {
     return failed || plans.some((pl) => pl.blocked) ? 1 : 0;
   },
 });
+
+const staleLine = (e: Entry) => `  • undo ${e.client} (${e.name}, ${e.scope}) installed from ${e.source}${fs.existsSync(e.source) ? '' : ' (gone)'}: ${e.steps.length} change(s)`;
+
+/**
+ * An earlier install of this checkout under another name or marketplace, or of a moved checkout, is
+ * on record: undo it first, then install. Undoing changes what the planners see (Pi settings, the
+ * registered marketplaces), so the install plan is worked out after the undo.
+ */
+async function replaceStale(o: Options, io: Io, p: Plugin, clients: Client[], ctx: ReturnType<typeof newCtx>, stale: Entry[]): Promise<number> {
+  const text = [
+    'earlier plugsmith installs this one replaces (renamed plugin or marketplace, or moved checkout):',
+    ...stale.map(staleLine),
+    `then install ${p.root} in ${clients.join(', ')} (the plan is worked out after the undo)`,
+  ].join('\n');
+  if (!(await approve(o, io, `plugsmith install ${p.root}`, text))) {
+    emit(o, io, { applied: false, stale: stale.map((e) => e.id) }, () => `${text}\n\n${o.dryRun ? 'dry run: nothing changed' : 'not applied'}`);
+    return o.dryRun ? 0 : 1;
+  }
+  const done: string[] = [];
+  const held = new Set<Client>();
+  for (const e of stale) {
+    const left = remove(io.env, e, e.source);
+    if (left.length) { held.add(e.client); done.push(`${e.client}: undoing ${e.name} from ${e.source} left problems; not installed:\n${left.map((l) => `  ${l}`).join('\n')}`); }
+    else done.push(`${e.client}: undid ${e.name} from ${e.source}`);
+  }
+  const plans = clients.filter((c) => !held.has(c)).map((c) => planners[c](p, ctx));
+  const ok: Client[] = [];
+  let failed = held.size;
+  for (const pl of plans.filter((x) => !x.blocked && x.actions.length)) {
+    try { apply(pl, ctx, p.root); done.push(`${pl.client}: installed`); ok.push(pl.client); }
+    catch (e) { failed++; done.push((e as Error).message); }
+  }
+  emit(o, io, { applied: true, stale: stale.map((e) => e.id), plans: plans.map(strip), results: done }, () => `${text}\n\n${formatPlan(plans)}\n\n${done.join('\n')}\n${reloadHint(ok)}`);
+  return failed || plans.some((pl) => pl.blocked) ? 1 : 0;
+}
 
 const strip = (pl: Plan) => ({ client: pl.client, name: pl.name, scope: pl.scope, blocked: pl.blocked, actions: pl.actions.map((a) => a.text), notes: pl.notes, replaced: pl.replaced });
 
