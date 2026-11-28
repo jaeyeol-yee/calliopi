@@ -152,3 +152,19 @@ test('cursor key: env first, then a stored SDK login that has not expired', asyn
   assert.equal(cursorKey({ HOME: home }), undefined);
 });
 
+// Real models, paid: PLUGSMITH_IT_MODELS=1. One case, one run per arm. The plugin's skill gives a
+// codename no model guesses, so every client should score WITH 1, W/OUT 0 — and Claude's own
+// `claude plugin eval` is the reference. Set PLUGSMITH_IT_PI_MODEL to choose Pi's model.
+const paid = process.env.PLUGSMITH_IT_MODELS === '1';
+test('same suite, same scores: claude plugin eval and plugsmith eval in Pi and Codex', { skip: !paid, timeout: 1_800_000 }, async () => {
+  const root = tmp();
+  fs.cpSync(path.join(import.meta.dirname, 'fixtures', 'codename'), root, { recursive: true });
+  const args = ['eval', '--runs', '1', '--trust-plugin', '--no-publish', '--claude-model', 'sonnet', '--pi-model', process.env.PLUGSMITH_IT_PI_MODEL ?? 'anthropic/claude-sonnet-5-5', '--json'];
+  // claude prefers ANTHROPIC_API_KEY over its own login; run it on the login.
+  const claudeEnv = { ...process.env, ANTHROPIC_API_KEY: undefined };
+  const runs = [await main([...args, '--client', 'claude'], io(root, claudeEnv)), await main([...args, '--client', 'pi,codex'], io(root, process.env))];
+  const results = fs.readdirSync(path.join(root, 'evals', 'results')).flatMap((d) => fs.readdirSync(path.join(root, 'evals', 'results', d)).filter((f) => /^(claude|pi|codex)\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(root, 'evals', 'results', d, f), 'utf8'))));
+  const scores = results.map((r) => [r.client ?? 'claude', r.cases[0].aggregates.score, r.cases[0].aggregates.scoreWithout]).sort();
+  assert.deepEqual(scores, [['claude', 1, 0], ['codex', 1, 0], ['pi', 1, 0]]);
+  assert.deepEqual(runs, [0, 0]);
+});

@@ -61,3 +61,7 @@
 ## 테스트
 
 `npm test`는 모델 비용 없이 돕니다(eval은 스크립트 모델 `test/faux.ts`). `PLUGSMITH_IT=1`이면 실제 `claude`, `codex` CLI로 임시 홈에서 install/uninstall 왕복도 돌립니다.
+
+`PLUGSMITH_IT_MODELS=1`이면 실제 모델로(유료) `test/fixtures/codename`의 평가 케이스를 `claude plugin eval`과 `plugsmith eval --client pi,codex`로 돌려 점수가 같은지 봅니다. 스킬이 정한 코드명(`ZEPHYR-5`)은 모델이 추측할 수 없어서, 모든 클라이언트가 WITH 1, W/OUT 0이어야 합니다. 2026-11-28 실행: Claude(sonnet) $0.047, Pi(claude-sonnet-5-5) $0.009, Codex(구독, 비용 미보고) 모두 1/0, Δ +1. Cursor(플러그인 켬 조건만)도 1.0.
+
+모델 이름은 클라이언트마다 다르므로 `--claude-model sonnet --pi-model anthropic/claude-sonnet-5-5`처럼 클라이언트별로 줍니다. `ANTHROPIC_API_KEY`가 설정돼 있으면 `claude`는 로그인보다 그 키를 먼저 씁니다. Cursor는 `CURSOR_API_KEY`가 없으면 Cursor SDK 로그인(`~/.cursor/sdk/auth.json`)의 키를 씁니다.
