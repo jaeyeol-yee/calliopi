@@ -74,6 +74,11 @@ test('sync --client writes the manifests a client lacks, declaring only what exi
   assert.deepEqual(pkg.files, ['plugin.json', '.claude-plugin', '.codex-plugin', 'skills']);
   assert.equal(json(root, 'plugin.json').name, 'kit');
   assert.equal(json(root, '.codex-plugin/plugin.json').name, 'kit');
+  // A later sync from plugin.json keeps Pi's keyword.
+  const core = json(root, 'plugin.json');
+  fs.writeFileSync(path.join(root, 'plugin.json'), JSON.stringify({ ...core, keywords: ['git', 'cli'] }));
+  assert.equal(await main(['sync', '--yes'], io(root)), 0);
+  assert.deepEqual(json(root, 'package.json').keywords, ['pi-package', 'git', 'cli']);
   const r = lint(root, { env: { PATH: '' }, external: false });
   assert.deepEqual(r.findings.filter((f) => f.severity === 'error'), []);
 });

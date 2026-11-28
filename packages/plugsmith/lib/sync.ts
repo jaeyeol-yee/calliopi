@@ -81,7 +81,9 @@ export function planSync(p: Plugin, create: Client[] = []): SyncPlan {
     const cur = p.pkg.data;
     const scope = typeof cur.name === 'string' ? /^(@[^/]+\/)/.exec(cur.name)?.[1] ?? '' : '';
     const { author: _a, ...rest } = want;
-    update('package.json', cur, { ...rest, name: `${scope}${want.name}` });
+    // Pi lists packages by the pi-package keyword; keep it whatever plugin.json says.
+    const keywords = rest.keywords ? [...new Set(['pi-package', ...rest.keywords])] : undefined;
+    update('package.json', cur, { ...rest, ...(keywords ? { keywords } : {}), name: `${scope}${want.name}` });
   }
   return { changes, writes };
 }
