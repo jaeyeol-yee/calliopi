@@ -10,7 +10,8 @@
   "imports": {
     "#lib/*": "./lib/*",
     "#extensions/*": "./extensions/*",
-    "#test/*": "./test/*"
+    "#test/*": "./test/*",
+    "#bench/*": "./bench/*"
   },
   "pi": {
     "extensions": [
