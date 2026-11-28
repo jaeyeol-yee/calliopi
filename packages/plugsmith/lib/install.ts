@@ -3,11 +3,11 @@
 //
 //   pi      settings.json: replace the entries for this package with the working copy's path
 //           (filters kept), or append it. Backed up; restored from the journal.
-//   claude  a plugsmith-owned directory marketplace links the working copy (Claude loads it in
-//           place); installed copies are uninstalled with --keep-data, then name@plugsmith-dev is
-//           installed. Undo uninstalls it and reinstalls what was there.
-//   codex   the same through `codex plugin remove/add`; Codex copies the plugin into its cache, so
-//           reload re-adds it.
+//   claude  the plugin directory is its own marketplace (.claude-plugin/marketplace.json, source
+//           "./"; written if missing); installed copies are uninstalled with --keep-data, then
+//           name@<marketplace> is installed and loads in place. Undo reverses each step.
+//   codex   the same with .agents/plugins/marketplace.json and `codex plugin remove/add`; Codex
+//           copies the plugin into its cache, so reload re-adds it. Nothing is linked.
 //   cursor  copy into ~/.cursor/plugins/local/<name> (symlinks out of that folder are skipped by
 //           Cursor). Marketplace copies cannot be turned off from a CLI; the plan says so.
 import { spawnSync } from 'node:child_process';
@@ -15,10 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { detect, clientHome, type Client, type Env } from '#lib/clients/detect.ts';
 import { claudeCopies, codexCopies, cursorCopies, cursorLocal, piCopies, piSettings, piSource, piSourceName, type PiEntry } from '#lib/clients/state.ts';
-import { backup, dataDir, readJournal, writeJournal, stampNow, type Entry, type Step } from '#lib/journal.ts';
+import { backup, readJournal, writeJournal, stampNow, type Entry, type Step } from '#lib/journal.ts';
 import { nameFor, readJson, type Json, type Plugin } from '#lib/model.ts';
-
-export const MARKETPLACE = 'plugsmith-dev';
 
 export type Ctx = { env: Env; cwd: string; local: boolean; stamp: string };
 
@@ -85,78 +83,110 @@ function planPi(p: Plugin, c: Ctx): Plan {
   };
 }
 
-// ---------------------------------------------------------------- marketplaces plugsmith owns
-const marketDir = (env: Env, client: 'claude' | 'codex') => path.join(dataDir(env), 'marketplaces', client);
+// ---------------------------------------------------------------- the plugin as its own marketplace
+// Claude and Codex install from marketplaces. The plugin directory itself is one: a marketplace file
+// in it lists the plugin with source "./". No copies or links outside the plugin; Claude loads it in
+// place, Codex copies it into its cache. An existing file that already lists the plugin is used as is.
+type MarketClient = 'claude' | 'codex';
+export const marketFile = (root: string, client: MarketClient) =>
+  client === 'claude' ? path.join(root, '.claude-plugin', 'marketplace.json') : path.join(root, '.agents', 'plugins', 'marketplace.json');
 
-/** Add `name → root` to plugsmith's marketplace for a client (symlinked plugin dir). */
-function linkInMarket(env: Env, client: 'claude' | 'codex', name: string, root: string): Step[] {
-  const dir = marketDir(env, client);
-  const link = path.join(dir, 'plugins', name);
-  fs.mkdirSync(path.dirname(link), { recursive: true });
-  try { fs.rmSync(link, { force: true, recursive: false }); } catch { /* none */ }
-  fs.symlinkSync(root, link, 'dir');
-  const file = client === 'claude' ? path.join(dir, '.claude-plugin', 'marketplace.json') : path.join(dir, '.agents', 'plugins', 'marketplace.json');
-  const cur = readJson(file).data ?? (client === 'claude' ? { name: MARKETPLACE, owner: { name: 'plugsmith' }, plugins: [] } : { name: MARKETPLACE, plugins: [] });
+const selfSource = (e: Json) => {
+  const src = typeof e.source === 'string' ? e.source : e.source?.path;
+  return src === './' || src === '.';
+};
+
+/** The marketplace name to use and, when the file must be written or changed, its new text. */
+export function selfMarket(root: string, client: MarketClient, name: string): { market: string; write?: string; problem?: string } {
+  const file = marketFile(root, client);
+  const cur = readJson(file);
+  if (cur.error) return { market: name, problem: `${path.relative(root, file)}: ${cur.error}` };
   const entry = client === 'claude'
-    ? { name, source: `./plugins/${name}`, description: `working copy at ${root}` }
-    : { name, source: { source: 'local', path: `./plugins/${name}` }, policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' }, category: 'Productivity' };
-  cur.plugins = [...(cur.plugins ?? []).filter((e: Json) => e.name !== name), entry];
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(cur, null, 2)}\n`);
-  return [{ kind: 'dir', dir: link }];
+    ? { name, source: './' }
+    : { name, source: { source: 'local', path: './' }, policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' }, category: 'Productivity' };
+  if (!cur.data) {
+    const doc = client === 'claude' ? { name, owner: { name }, plugins: [entry] } : { name, plugins: [entry] };
+    return { market: name, write: `${JSON.stringify(doc, null, 2)}\n` };
+  }
+  const market = String(cur.data.name ?? name);
+  const plugins: Json[] = cur.data.plugins ?? [];
+  if (plugins.some((e) => e.name === name && selfSource(e))) return { market };
+  if (plugins.some((e) => e.name === name)) return { market, problem: `${path.relative(root, file)} lists "${name}" with another source; point it at "./"` };
+  return { market, write: `${JSON.stringify({ ...cur.data, plugins: [...plugins, entry] }, null, 2)}\n` };
 }
 
-function unlinkInMarket(env: Env, client: 'claude' | 'codex', name: string) {
-  const dir = marketDir(env, client);
-  fs.rmSync(path.join(dir, 'plugins', name), { force: true });
-  const file = client === 'claude' ? path.join(dir, '.claude-plugin', 'marketplace.json') : path.join(dir, '.agents', 'plugins', 'marketplace.json');
-  const cur = readJson(file).data;
-  if (cur) fs.writeFileSync(file, `${JSON.stringify({ ...cur, plugins: (cur.plugins ?? []).filter((e: Json) => e.name !== name) }, null, 2)}\n`);
+/** Where each registered marketplace comes from: name → local path (or remote source). */
+function claudeMarkets(env: Env): Map<string, string> {
+  try {
+    const list = JSON.parse(cli('claude', env, ['plugin', 'marketplace', 'list', '--json'])) as Json[];
+    return new Map(list.map((m) => [String(m.name), String(m.path ?? m.installLocation ?? m.repo ?? m.url ?? '')]));
+  } catch { return new Map(); }
+}
+function codexMarkets(env: Env): Map<string, string> {
+  const file = path.join(clientHome('codex', env), 'config.toml');
+  const out = new Map<string, string>();
+  if (!fs.existsSync(file)) return out;
+  let cur: string | undefined;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const t = /^\s*\[marketplaces\.("?)([^"\]]+)\1\]/.exec(line);
+    if (t) { cur = t[2]; out.set(cur, ''); continue; }
+    if (/^\s*\[/.test(line)) { cur = undefined; continue; }
+    const src = /^\s*source\s*=\s*"([^"]*)"/.exec(line);
+    if (cur && src) out.set(cur, src[1]!);
+  }
+  return out;
+}
+
+const same = (a: string, b: string) => { try { return fs.realpathSync(a) === fs.realpathSync(b); } catch { return path.resolve(a) === path.resolve(b); } };
+
+/** Actions that make `root` a registered marketplace for the client, or a reason it cannot be. */
+function marketActions(p: Plugin, c: Ctx, client: MarketClient, name: string): { market: string; actions: Action[]; blocked?: string } {
+  const sm = selfMarket(p.root, client, name);
+  if (sm.problem) return { market: sm.market, actions: [], blocked: sm.problem };
+  const actions: Action[] = [];
+  const file = marketFile(p.root, client);
+  if (sm.write) actions.push({ text: `${fs.existsSync(file) ? 'add this plugin to' : 'write'} ${path.relative(p.root, file)} (source "./": the plugin is its own marketplace)`, run: () => writeFileStep(c.env, c.stamp, file, sm.write!) });
+  const registered = (client === 'claude' ? claudeMarkets : codexMarkets)(c.env).get(sm.market);
+  if (registered !== undefined && !same(registered, p.root)) return { market: sm.market, actions: [], blocked: `a ${client} marketplace named "${sm.market}" is already registered from ${registered || 'another source'}; remove it first (${client} plugin marketplace remove ${sm.market})` };
+  if (registered === undefined) actions.push({ text: `${client} plugin marketplace add ${p.root}`, run: () => cliStep(client, c.env, ['plugin', 'marketplace', 'add', p.root], ['plugin', 'marketplace', 'remove', sm.market]) });
+  else if (client === 'claude') actions.push({ text: `claude plugin marketplace update ${sm.market}`, run: () => cliStep('claude', c.env, ['plugin', 'marketplace', 'update', sm.market]) });
+  return { market: sm.market, actions };
 }
 
 // ---------------------------------------------------------------- Claude
-function claudeHasMarket(env: Env): boolean {
-  try { return (JSON.parse(cli('claude', env, ['plugin', 'marketplace', 'list', '--json'])) as Json[]).some((m) => m.name === MARKETPLACE); } catch { return false; }
-}
-
 function planClaude(p: Plugin, c: Ctx): Plan {
   const name = nameFor(p, 'claude')!;
   const scope: Entry['scope'] = c.local ? 'local' : 'user';
   const base = { client: 'claude' as const, name, scope, notes: [] as string[] };
   if (!detect('claude', c.env).found) return { ...base, actions: [], replaced: [], blocked: 'claude not on PATH; to try the working copy for one session: claude --plugin-dir ' + p.root };
-  const dev = `${name}@${MARKETPLACE}`;
+  const m = marketActions(p, c, 'claude', name);
+  if (m.blocked) return { ...base, actions: [], replaced: [], blocked: m.blocked };
+  const dev = `${name}@${m.market}`;
   const existing = claudeCopies(name, c.env, c.cwd);
   const others = existing.filter((x) => x.id !== dev && x.scope === scope);
   const elsewhere = existing.filter((x) => x.id !== dev && x.scope !== scope && x.enabled);
   for (const e of elsewhere) base.notes.push(`${e.id} stays installed at ${e.scope} scope; Claude will enable both there`);
   const already = existing.some((x) => x.id === dev && x.scope === scope);
-  const actions: Action[] = [{ text: `link ${p.root} into plugsmith's Claude marketplace "${MARKETPLACE}"`, run: () => linkInMarket(c.env, 'claude', name, p.root) }];
-  actions.push(claudeHasMarket(c.env)
-    ? { text: `claude plugin marketplace update ${MARKETPLACE}`, run: () => cliStep('claude', c.env, ['plugin', 'marketplace', 'update', MARKETPLACE]) }
-    : { text: `claude plugin marketplace add ${marketDir(c.env, 'claude')}`, run: () => cliStep('claude', c.env, ['plugin', 'marketplace', 'add', marketDir(c.env, 'claude')]) });
+  const actions: Action[] = [...m.actions];
   for (const o of others) {
     actions.push({ text: `claude plugin uninstall ${o.id} --scope ${scope} --keep-data${o.version ? ` (was ${o.version})` : ''}`, run: () => cliStep('claude', c.env, ['plugin', 'uninstall', o.id, '--scope', scope, '--keep-data'], ['plugin', 'install', o.id, '--scope', scope]) });
   }
-  if (!already) actions.push({ text: `claude plugin install ${dev} --scope ${scope}`, run: () => cliStep('claude', c.env, ['plugin', 'install', dev, '--scope', scope], ['plugin', 'uninstall', dev, '--scope', scope, '--keep-data']) });
-  return { ...base, actions, replaced: others.map((o) => ({ id: o.id, version: o.version })) };
+  if (!already) actions.push({ text: `claude plugin install ${dev} --scope ${scope} (loads ${p.root} in place)`, run: () => cliStep('claude', c.env, ['plugin', 'install', dev, '--scope', scope], ['plugin', 'uninstall', dev, '--scope', scope, '--keep-data']) });
+  return { ...base, actions: already && !m.actions.some((a) => a.text.startsWith('write') || a.text.startsWith('add')) ? [] : actions, replaced: others.map((o) => ({ id: o.id, version: o.version })) };
 }
 
 // ---------------------------------------------------------------- Codex
-const codexHasMarket = (env: Env) => {
-  const file = path.join(clientHome('codex', env), 'config.toml');
-  return fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(`[marketplaces.${MARKETPLACE}]`);
-};
-
 function planCodex(p: Plugin, c: Ctx): Plan {
   const name = nameFor(p, 'codex');
   const base = { client: 'codex' as const, name: name ?? '?', scope: 'user' as const, notes: [] as string[] };
   if (!name) return { ...base, actions: [], replaced: [], blocked: 'no plugin.json name for Codex' };
   if (c.local) base.notes.push('Codex installs plugins for the user only; --local does not apply');
   if (!detect('codex', c.env).found) return { ...base, actions: [], replaced: [], blocked: 'codex not on PATH (set PLUGSMITH_CODEX_BIN to its path if a version manager hides it)' };
-  const dev = `${name}@${MARKETPLACE}`;
+  const m = marketActions(p, c, 'codex', name);
+  if (m.blocked) return { ...base, actions: [], replaced: [], blocked: m.blocked };
+  const dev = `${name}@${m.market}`;
   const others = codexCopies(name, c.env).filter((x) => x.id !== dev);
-  const actions: Action[] = [{ text: `link ${p.root} into plugsmith's Codex marketplace "${MARKETPLACE}"`, run: () => linkInMarket(c.env, 'codex', name, p.root) }];
-  if (!codexHasMarket(c.env)) actions.push({ text: `codex plugin marketplace add ${marketDir(c.env, 'codex')}`, run: () => cliStep('codex', c.env, ['plugin', 'marketplace', 'add', marketDir(c.env, 'codex')]) });
+  const actions: Action[] = [...m.actions];
   for (const o of others) actions.push({ text: `codex plugin remove ${o.id}${o.version ? ` (was ${o.version})` : ''}`, run: () => cliStep('codex', c.env, ['plugin', 'remove', o.id], ['plugin', 'add', o.id]) });
   actions.push({ text: `codex plugin add ${dev} (Codex copies it; plugsmith reload copies again)`, run: () => cliStep('codex', c.env, ['plugin', 'add', dev], ['plugin', 'remove', dev]) });
   return { ...base, actions, replaced: others.map((o) => ({ id: o.id, version: o.version })) };
@@ -204,7 +234,6 @@ export function undoSteps(env: Env, steps: Step[], name?: string): string[] {
       else if (s.kind === 'dir') {
         fs.rmSync(s.dir, { recursive: true, force: true });
         if (s.backup) fs.cpSync(s.backup, s.dir, { recursive: true });
-        if (name && s.dir.includes(`${path.sep}marketplaces${path.sep}`)) unlinkInMarket(env, s.dir.includes(`${path.sep}claude${path.sep}`) ? 'claude' : 'codex', name);
       } else if (s.kind === 'file') {
         const now = fs.existsSync(s.file) ? fs.readFileSync(s.file, 'utf8') : undefined;
         if (now !== s.after) { problems.push(`${s.file} changed after plugsmith wrote it; not restored (the original is in ${s.backup ?? 'no backup: it did not exist'})`); continue; }

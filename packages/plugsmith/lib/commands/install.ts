@@ -1,7 +1,7 @@
 import { register, target, emit, approve, type Io } from '#lib/cli.ts';
 import { lint } from '#lib/lint/index.ts';
 import { readPlugin, targets, type Plugin } from '#lib/model.ts';
-import { apply, newCtx, planners, remove, copyPlugin, cli, MARKETPLACE, type Plan } from '#lib/install.ts';
+import { apply, newCtx, planners, remove, copyPlugin, cli, type Plan } from '#lib/install.ts';
 import { findEntries } from '#lib/journal.ts';
 import { cursorLocal } from '#lib/clients/state.ts';
 import type { Options } from '#lib/args.ts';
@@ -90,7 +90,8 @@ register('reload', {
     for (const e of findEntries(io.env, p.root).filter((x) => !o.clients || o.clients.includes(x.client))) {
       if (e.client === 'cursor') { copyPlugin(p.root, cursorLocal(io.env, e.name)); lines.push('cursor: copied again; run Developer: Reload Window'); }
       if (e.client === 'codex') {
-        try { cli('codex', io.env, ['plugin', 'add', `${e.name}@${MARKETPLACE}`]); lines.push('codex: re-added; start a new session'); }
+        const add = e.steps.find((st) => st.kind === 'cli' && st.argv[1] === 'plugin' && st.argv[2] === 'add');
+        try { if (add?.kind === 'cli') cli('codex', io.env, add.argv.slice(1)); lines.push('codex: re-added; start a new session'); }
         catch (err) { lines.push(`codex: ${(err as Error).message}`); }
       }
       if (e.client === 'claude') lines.push('claude: loads the working copy in place; run /reload-plugins');
