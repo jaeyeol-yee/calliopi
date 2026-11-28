@@ -50,6 +50,7 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 ```
 
 - **위치**: footer가 몇 줄이든(2줄, 상태 문구가 있으면 3줄) 첫 줄에만 붙습니다. 첫 줄과 슬롯 사이에 2칸이 남지 않으면 붙이지 않습니다. footer가 돌려준 배열은 고치지 않고 새 배열을 돌려줍니다.
+- **좁을 때**: 조각을 여러 형태로 줄 수 있습니다(`slot.set(key, [넓은 것, …,좁은 것])`). 들어가는 가장 넓은 형태를 그리고, 어느 것도 안 들어가면 숨깁니다. 브랜치 상태는 `onto owner/repo#N open` → `repo#N open` → `#N open` 순입니다.
 - **다시 그리기**: 조각을 바꾸면 아무도 쓰지 않는 상태 키를 `ctx.ui.setStatus(key, undefined)`로 지워 Pi가 다시 그리게 합니다. 화면에는 아무것도 더하지 않습니다.
 - **overlay를 쓰지 않는 이유**: 예전에는 그 자리에 non-capturing overlay를 띄웠습니다. 그런데 fullscreen 모드에서 overlay가 하나라도 보이면 Pi(pi-tui `hasOverlay()`)가 마우스 선택을 대화 기록의 스크롤 영역에 연결하지 않아, 드래그로 화면 끝을 넘어가며 고르는 자동 스크롤과 스크롤바 끌기가 막혔습니다. `npm run smoke`(`scripts/selection-smoke.ts`)가 실제 Pi에서 슬롯이 그려지는지와 드래그 자동 스크롤을 함께 확인합니다.
 - **footer가 없을 때**: 다른 확장이 footer를 바꾸면(`setFooter`) Pi의 `FooterComponent`가 그려지지 않으므로 슬롯도 보이지 않습니다.

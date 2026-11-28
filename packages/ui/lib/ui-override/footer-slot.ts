@@ -18,6 +18,16 @@ export function joinSegments(segments: ReadonlyMap<string, string>): string {
   return [...segments.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => text).join('  ');
 }
 
+/**
+ * The slot texts to try, widest first: step i takes each segment's i-th form (or its narrowest).
+ * A segment given as one string has one form.
+ */
+export function slotForms(segments: ReadonlyMap<string, readonly string[]>): string[] {
+  const steps = Math.max(0, ...[...segments.values()].map((v) => v.length));
+  return Array.from({ length: steps }, (_, i) =>
+    joinSegments(new Map([...segments].map(([k, v]) => [k, v[Math.min(i, v.length - 1)]!]))));
+}
+
 /** Trailing spaces, also when styles are closed after them. */
 const TRAILING = /(?:\s|\x1b\[[0-9;]*m)+$/;
 
@@ -34,25 +44,38 @@ export function withSlot(first: string, slot: string, width: number): string {
   return `${base}\x1b[0m${' '.repeat(room)}${slot}`;
 }
 
+/** The first line with the widest form that fits, or unchanged when none does. */
+export function withForms(first: string, forms: readonly string[], width: number): string {
+  for (const form of forms) {
+    const line = withSlot(first, form, width);
+    if (line !== first) return line;
+  }
+  return first;
+}
+
 type Renderable = { prototype: { render(width: number): string[] } };
 const PATCH = Symbol.for('calliopi.footerSlot');
-type Patched = { [PATCH]?: { original: (width: number) => string[]; slot: () => string } };
+type Patched = { [PATCH]?: { original: (width: number) => string[]; slot: () => string[] } };
 
 type Ui = { setStatus(key: string, text: string | undefined): void };
 /** A status key nobody sets: clearing it makes Pi draw again and changes nothing on screen. */
 const REDRAW = 'calliopi-footer-slot';
 
 export class FooterSlot {
-  private segments = new Map<string, string>();
+  private segments = new Map<string, readonly string[]>();
   private ui: Ui | undefined;
   private readonly footer: Renderable;
 
   /** `footer`: Pi's FooterComponent class (a footer another extension sets is left alone). */
   constructor(footer: Renderable) { this.footer = footer; }
 
-  /** Set (or clear, with undefined) one segment. Text may carry ANSI styles and OSC 8 links. */
-  set(key: string, text: string | undefined): void {
-    if (text) this.segments.set(key, text); else this.segments.delete(key);
+  /**
+   * Set (or clear, with undefined) one segment. Text may carry ANSI styles and OSC 8 links. Give
+   * several forms, widest first, to have a narrower one drawn when the footer has no room for it.
+   */
+  set(key: string, text: string | readonly string[] | undefined): void {
+    const forms = (typeof text === 'string' ? [text] : text ?? []).filter(Boolean);
+    if (forms.length) this.segments.set(key, forms); else this.segments.delete(key);
     this.ui?.setStatus(REDRAW, undefined);
   }
 
@@ -63,14 +86,14 @@ export class FooterSlot {
     this.ui = ui;
     const proto = this.footer.prototype as typeof this.footer.prototype & Patched;
     const existing = proto[PATCH];
-    if (existing) { existing.slot = () => joinSegments(this.segments); }
+    if (existing) { existing.slot = () => slotForms(this.segments); }
     else {
-      const state = { original: proto.render, slot: () => joinSegments(this.segments) };
+      const state = { original: proto.render, slot: () => slotForms(this.segments) };
       proto.render = function (this: unknown, width: number): string[] {
         const lines = state.original.call(this, width);
-        const slot = state.slot();
-        if (!slot || !Array.isArray(lines) || !lines.length) return lines;
-        const first = withSlot(lines[0]!, slot, width);
+        const forms = state.slot();
+        if (!forms.length || !Array.isArray(lines) || !lines.length) return lines;
+        const first = withForms(lines[0]!, forms, width);
         return first === lines[0] ? lines : [first, ...lines.slice(1)];
       };
       proto[PATCH] = state;

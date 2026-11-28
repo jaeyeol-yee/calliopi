@@ -12,7 +12,7 @@ import { hyperlink } from '@earendil-works/pi-tui';
 import { capture } from '@calliopi/core/capture';
 import { lookupPulls, type BranchPulls } from '@calliopi/core/pr-lookup';
 import { FooterSlot } from '#lib/ui-override/footer-slot.ts';
-import { STATE_COLOR, describePulls, formatStatus, pollDelay, type StatusPaint } from '#lib/branch-status.ts';
+import { STATE_COLOR, describePulls, formatStatusVariants, pollDelay, type StatusPaint } from '#lib/branch-status.ts';
 
 // Global preference (all projects): <agentDir>/calliopi-ui.json → { "branchStatus": { ... } }
 const configFile = () => path.join(getAgentDir(), 'calliopi-ui.json');
@@ -75,7 +75,7 @@ export default function (pi: ExtensionAPI) {
         last = await lookupPulls({ cwd: ctx!.cwd, run, parents });
       } catch { /* keep the last value: offline, gh missing or not logged in */ }
       lastAt = Date.now();
-      slot.set('branch-status', formatStatus(last, paint()));
+      slot.set('branch-status', formatStatusVariants(last, paint()));
       clearTimeout(pollTimer);
       const delay = pollDelay(last, config.pollSeconds);
       if (delay) (pollTimer = setTimeout(() => void refresh(), delay)).unref();

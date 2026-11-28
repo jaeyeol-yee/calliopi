@@ -17,11 +17,25 @@ export const PLAIN: StatusPaint = { dim: (s) => s, ref: (s) => s, state: (s) => 
  * Undefined when the branch is in no PR.
  */
 export function formatStatus(result: BranchPulls | undefined, paint: StatusPaint = PLAIN): string | undefined {
+  return formatStatusVariants(result, paint)?.[0];
+}
+
+/**
+ * The status from widest to narrowest, for a footer that may not have room for all of it:
+ *   onto them/r#12 open +1 ↑2   →   r#12 open +1 ↑2   →   #12 open
+ */
+export function formatStatusVariants(result: BranchPulls | undefined, paint: StatusPaint = PLAIN): string[] | undefined {
   const pr = result?.pulls[0];
   if (!pr) return undefined;
   const more = result!.pulls.length > 1 ? paint.dim(` +${result!.pulls.length - 1}`) : '';
   const ahead = result!.ahead ? paint.dim(` ↑${result!.ahead}`) : '';
-  return `${paint.dim('onto ')}${paint.ref(`${pr.repo}#${pr.number}`, pr.url)} ${paint.state(pr.state, pr.state)}${more}${ahead}`;
+  const state = paint.state(pr.state, pr.state);
+  const name = pr.repo.split('/').pop()!;
+  return [
+    `${paint.dim('onto ')}${paint.ref(`${pr.repo}#${pr.number}`, pr.url)} ${state}${more}${ahead}`,
+    `${paint.ref(`${name}#${pr.number}`, pr.url)} ${state}${more}${ahead}`,
+    `${paint.ref(`#${pr.number}`, pr.url)} ${state}`,
+  ];
 }
 
 /** Re-check a PR that can still change (open or draft); merged and closed ones stay as they are. */
