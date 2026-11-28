@@ -35,7 +35,7 @@ export function io(cwd: string, env: Record<string, string | undefined> = {}, an
 export const SKILL = (name: string, description = `Does ${name} things. Use when the user asks for ${name}.`) =>
   `---\nname: ${name}\ndescription: ${description}\n---\n\nInstructions for ${name}.\n`;
 
-export const CORE_SCHEMA = 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json';
+export const CORE_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 
 /** A plugin that passes every layer for all four clients. */
 export const good = () => ({

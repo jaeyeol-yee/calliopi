@@ -10,6 +10,8 @@ import { checkPath, inside, rel, type Finding, type Rules } from '#lib/lint/type
 const SPEC = 'https://agent-plugins.org/specification';
 export const VERSIONS = ['1.0.0', '1.1.0'] as const;
 export const LATEST = '1.1.0';
+/** What create writes: Codex 0.167 rejects a 1.1.0 plugin.json ("missing or invalid plugin.json"). */
+export const PORTABLE = '1.0.0';
 export const schemaId = (kind: 'plugin' | 'mcp' | 'hooks', version: string = LATEST) =>
   `https://agent-plugins.org/schemas/${version}/${kind}.schema.json`;
 

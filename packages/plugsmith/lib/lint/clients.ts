@@ -114,6 +114,9 @@ export const codexRules: Rules = ({ plugin: p }) => {
   if (openai && p.codex.exists) out.push(f('codex.overlay-ignored', 'warning', '.codex-plugin/plugin.json is a fallback used only when plugin.json has no extensions.com.openai; it is ignored', '.codex-plugin/plugin.json'));
   const dir = path.join(p.root, '.codex-plugin');
   if (fs.existsSync(dir)) for (const e of fs.readdirSync(dir)) if (e !== 'plugin.json') out.push(f('codex.layout', 'error', `.codex-plugin/${e}: keep only plugin.json in .codex-plugin/`, `.codex-plugin/${e}`));
+  if (typeof p.core.data?.$schema === 'string' && !p.core.data.$schema.includes('/1.0.0/')) {
+    out.push(f('codex.schema-version', 'warning', 'Codex CLI 0.167 rejects this plugin.json ("missing or invalid plugin.json"); it accepts Agent Plugins 1.0.0 — use https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', 'plugin.json'));
+  }
   const ext = openai ?? p.codex.data;
   if (!ext) return out;
   const opts = { rule: 'codex.path', ref: CODEX_DOCS, dotSlash: true };

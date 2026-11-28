@@ -28,7 +28,7 @@ test('core: $schema, name, unknown fields, mcp, hooks, symlink escape', () => {
   has(rules({ ...good(), 'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: 1 } }), 'error:core.manifest');
   has(rules({ ...good(), 'plugin.json': '{ nope' }), 'error:core.manifest-json');
   has(rules({ ...good(), 'mcp.json': { mcpServers: {} } }), 'error:core.mcp-schema');
-  const mcp = (server: object) => ({ $schema: 'https://agent-plugins.org/schemas/1.1.0/mcp.schema.json', mcpServers: { s: server } });
+  const mcp = (server: object) => ({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { s: server } });
   has(rules({ ...good(), 'mcp.json': mcp({ type: 'stdio', command: '../x' }) }), 'error:core.mcp-path');
   has(rules({ ...good(), 'mcp.json': mcp({ type: 'stdio', command: './bin/missing' }) }), 'error:core.mcp-path');
   lacks(rules({ ...good(), 'mcp.json': mcp({ type: 'stdio', command: 'node', args: ['x'] }) }), 'core.mcp');
@@ -79,6 +79,7 @@ test('codex and cursor layers', () => {
   const withOpenai = (openai: object) => ({ ...good(), 'plugin.json': { $schema: CORE_SCHEMA, name: 'demo', version: '1.0.0', extensions: { 'com.openai': openai } } });
   has(rules(withOpenai({ apps: './.app.json' }), ['codex']), 'error:codex.path');
   has(rules(withOpenai({ interface: { defaultPrompt: 'x' } }), ['codex']), 'error:codex.interface');
+  has(rules({ ...good(), 'plugin.json': { $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json', name: 'demo', version: '1.0.0' } }, ['codex']), 'warning:codex.schema-version');
   has(rules({ ...withOpenai({}), '.codex-plugin/plugin.json': { name: 'demo' } }, ['codex']), 'warning:codex.overlay-ignored');
   has(rules({ ...good(), '.cursor-plugin/plugin.json': { name: 'Demo' } }, ['cursor']), 'error:cursor.name');
   has(rules({ ...good(), 'rules/a.mdc': 'no frontmatter' }, ['cursor']), 'error:cursor.rule');

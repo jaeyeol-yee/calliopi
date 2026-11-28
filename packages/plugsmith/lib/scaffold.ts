@@ -2,8 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CLIENTS, type Client } from '#lib/clients/detect.ts';
-import { schemaId } from '#lib/lint/core.ts';
-import { validCoreName } from '#lib/lint/core.ts';
+import { schemaId, validCoreName, PORTABLE } from '#lib/lint/core.ts';
 import { readJson, type Json } from '#lib/model.ts';
 
 export const KINDS = ['skill', 'mcp', 'pi-extension', 'claude-hook', 'claude-command', 'claude-agent', 'cursor-rule'] as const;
@@ -24,7 +23,7 @@ export function manifests(m: Meta, clients: Client[]): Files {
   const files: Files = {};
   const author = m.author ? { name: m.author } : undefined;
   // The portable manifest is always written: it is the source `sync` aligns the others to.
-  files['plugin.json'] = json({ $schema: schemaId('plugin'), name: m.name, version: m.version, description: m.description, ...(author ? { author } : {}), license: 'MIT' });
+  files['plugin.json'] = json({ $schema: schemaId('plugin', PORTABLE), name: m.name, version: m.version, description: m.description, ...(author ? { author } : {}), license: 'MIT' });
   if (clients.includes('claude')) files['.claude-plugin/plugin.json'] = json({ name: m.name, version: m.version, description: m.description, author: author ?? { name: m.name }, license: 'MIT' });
   if (clients.includes('cursor')) files['.cursor-plugin/plugin.json'] = json({ name: m.name, version: m.version, description: m.description, ...(author ? { author } : {}), license: 'MIT' });
   if (clients.includes('pi')) {
@@ -50,7 +49,7 @@ export function component(kind: Kind, name: string, plugin: string): Files {
       return {
         [`servers/${name}.js`]: `#!/usr/bin/env node\n// MCP server "${name}" (stdio). Replace with a real implementation, e.g. @modelcontextprotocol/sdk.\nprocess.stdin.resume();\n`,
         // Portable mcp.json; Claude reads .mcp.json with ${CLAUDE_PLUGIN_ROOT}-rooted paths.
-        'mcp.json': json({ $schema: schemaId('mcp'), mcpServers: { [name]: server } }),
+        'mcp.json': json({ $schema: schemaId('mcp', PORTABLE), mcpServers: { [name]: server } }),
         '.mcp.json': json({ mcpServers: { [name]: { command: 'node', args: [`\${CLAUDE_PLUGIN_ROOT}/servers/${name}.js`] } } }),
       };
     }
