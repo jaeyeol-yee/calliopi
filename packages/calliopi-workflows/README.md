@@ -5,6 +5,25 @@ Pi floating terminal에서 fzf로 고르고 이어서 프로그램을 실행하�
 - fzf 선택·실행기 타입: `@calliopi/core`
 - floating terminal·키 입력: `@calliopi/ui`
 
+## 마우스 휠: Pi fullscreen 모드 전용
+
+> **floating terminal 안의 휠 스크롤은 Pi가 fullscreen 모드(`tuiMode: "fullscreen"`, 기본값)일 때만 동작합니다.**
+> regular 모드(`tuiMode: "regular"` 또는 `--tui-mode regular`)에서는 동작하지 않으며, 지원할 계획도 없습니다.
+
+- 이유: regular 모드의 Pi는 터미널의 마우스 보고를 켜지 않습니다. 휠은 터미널(Rex 등)이 자기 스크롤백을 옮기는 데 쓰고, Pi와 창에는 오지 않습니다. 확장이 대신 마우스 보고를 켜면 Pi가 비정상 종료될 때 터미널에 마우스 시퀀스가 찍히는 상태로 남고, 창이 열린 동안 드래그 선택이 막히므로 하지 않습니다.
+- 명령 자체(`/cl-edit`, `/cl-log`, `/cl-preview`, `/cl-jobs`)는 두 모드 모두에서 쓸 수 있고, 스크롤은 아래 키로 합니다.
+- 클릭·드래그는 모드와 상관없이 창 안 프로그램에 전달하지 않습니다.
+
+| 위치 | fullscreen에서 휠 | 키보드(두 모드 모두) |
+|---|---|---|
+| `/cl-preview` 파일 선택 | 포인터 위치와 상관없이 미리보기 사이드바를 한 줄씩 스크롤(Shift+↑/↓로 바꿔 보냄) | Shift+↑/↓ 한 줄, Alt+↑/↓ 반 페이지 |
+| `/cl-edit`의 Vim | 포인터 아래 Vim 창을 스크롤(입력 모드 포함). `mouse`가 비어 있으면 `mouse=a`로 켭니다. vimrc에서 `set mouse=`로 일부러 끈 경우도 구분하지 못해 켜집니다. `mouse=n`처럼 값을 정해 두었다면 그대로 둡니다 | Vim 키(`Ctrl+E`/`Ctrl+Y`, `Ctrl+D`/`Ctrl+U` 등) |
+| 그 밖의 fzf(`/cl-edit`·`/cl-log`·`/cl-jobs` 목록) | 아무 일도 하지 않음 | ↑/↓, fzf 기본 키 |
+
+이 제한은 Pi 안의 floating terminal에만 해당합니다. `/cl-preview`가 파일을 띄우는 옆 pane 뷰어는 멀티플렉서 pane에서 따로 도는 프로세스라, Pi 모드와 상관없이 휠로 스크롤됩니다.
+
+포인터가 창 밖에 있으면 휠은 뒤의 대화 기록을 스크롤합니다. 창을 다른 대화상자가 덮고 있을 때는 창으로 보내지 않습니다.
+
 ## /cl-edit: 파일 picker + Vim
 
 Pi 안의 floating terminal에서 파일 하나를 선택하고 편집합니다. Rex나 외부 터미널 창을 사용하지 않습니다.
@@ -13,12 +32,12 @@ Pi 안의 floating terminal에서 파일 하나를 선택하고 편집합니다.
 /cl-edit → fzf → Enter → Vim → :wq 또는 :q → Pi로 복귀
 ```
 
-루트에서 `npm install` 후 Pi에서 `/reload`합니다. 시스템 `PATH`에 `rg`, `fzf`, `vim`이 필요하고 `bat`은 선택 사항입니다. macOS/Linux의 대화형 Pi를 지원합니다. 최소 크기는 40칸 × 12줄이며 fullscreen·regular 모드 모두 사용할 수 있습니다.
+루트에서 `npm install` 후 Pi에서 `/reload`합니다. 시스템 `PATH`에 `rg`, `fzf`, `vim`이 필요하고 `bat`은 선택 사항입니다. macOS/Linux의 대화형 Pi를 지원합니다. 최소 크기는 40칸 × 12줄이며 fullscreen·regular 모드 모두 사용할 수 있습니다. 단, **휠 스크롤은 fullscreen 전용**입니다([마우스 휠](#마우스-휠-pi-fullscreen-모드-전용)).
 
 - 현재 Pi 작업 디렉터리에서 `rg --files`로 검색합니다. ignored·hidden 파일은 기본 제외합니다.
 - fzf에서 `Esc` 또는 `Ctrl+C`는 선택 취소입니다. `Enter`로 파일 하나를 엽니다.
 - Vim에서 `:wq`는 저장 후 종료, `:q`는 종료, `:q!`는 저장하지 않고 종료입니다. `Esc`는 Vim의 모드 전환이며 창을 닫지 않습니다.
-- fzf/Vim이 열려 있는 동안 키 입력은 Pi 대신 해당 프로그램에 전달합니다. 창 크기 변경은 PTY에도 반영합니다. v1은 키보드 전용이며 마우스 입력은 전달하지 않습니다.
+- fzf/Vim이 열려 있는 동안 키 입력은 Pi 대신 해당 프로그램에 전달합니다. 창 크기 변경은 PTY에도 반영합니다. 클릭·드래그는 프로그램에 전달하지 않습니다. 휠은 **fullscreen 모드에서만** 마우스 추적을 켠 프로그램(여기서는 Vim)에 포인터 아래 칸의 휠 보고로 보냅니다([마우스 휠](#마우스-휠-pi-fullscreen-모드-전용)).
 - 한글 등 IME 입력은 조합이 끝난 글자만 전달합니다. 자모 키 이벤트를 포함해 해석하지 못한 Kitty 키 이벤트는 내부 프로그램에 넘기지 않습니다.
 - 입력 문제 진단: `/cl-edit --debug-input`은 받은 키 시퀀스와 변환 결과를 `$TMPDIR/calliopi-input-*.jsonl`(0600)에 기록합니다. **입력한 내용이 그대로 남으므로** 확인 후 삭제하세요.
 - 편집기는 시스템 `vim`이며 사용자 Vim 설정은 그대로 읽습니다. `$EDITOR`/`$VISUAL` 선택과 여러 파일 추적은 아직 지원하지 않습니다.
