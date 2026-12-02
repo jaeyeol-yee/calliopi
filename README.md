@@ -181,6 +181,18 @@ pi install ~/agent-labs/calliopi
 
 한 패키지만 돌리려면 `npm test -w @calliopi/ui`처럼 `-w`를 붙입니다.
 
+## 문서 사이트
+
+`docs/`는 VitePress 문서 사이트입니다. 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다.
+
+| 명령 | 내용 |
+|---|---|
+| `npm run docs:dev` | 로컬 개발 서버(저장하면 바로 반영) |
+| `npm run docs:build` | `docs/.vitepress/dist`로 빌드. `docs/` 안의 깨진 링크는 빌드 실패 |
+| `npm run docs:preview` | 빌드한 사이트를 로컬에서 열기 |
+
+페이지에서 `docs/` 밖 파일(스크립트, 패키지 README 등)로 가는 상대 링크는 사이트에서 GitHub의 그 파일 주소로 바뀝니다. 그래서 같은 Markdown이 GitHub에서도, 사이트에서도 동작합니다. PR마다 `docs` workflow가 사이트를 빌드하고, 결과물을 artifact로 올립니다.
+
 ## 확장 원칙
 
 - **core**: 실행 메커니즘(fzf 선택, 워크플로우 엔진, 실행기 타입), git/gh 조회(PR 조회)와 공통 설정. 화면 구현(pi-tui·PTY)에 의존하지 않고 실행기를 주입받습니다. 다른 패키지의 편의 기능을 모두 모으는 장소로 사용하지 않습니다.

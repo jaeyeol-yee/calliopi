@@ -12,3 +12,6 @@ demo/.out/
 
 # bench/run.ts output (run records, fixtures copies, reports)
 bench/.out/
+
+# VitePress (docs/) cache; the build goes to docs/.vitepress/dist (dist/ above)
+docs/.vitepress/cache/

@@ -8,7 +8,8 @@
     "pi-package"
   ],
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "docs"
   ],
   "pi": {
     "extensions": [
@@ -50,6 +51,9 @@
     "demo:test": "tsc -p demo && node --test demo/test/*.test.ts",
     "signals": "node packages/calliopi-agents/scripts/signals.ts",
     "bench": "node bench/run.ts",
-    "bench:test": "tsc -p bench && node --test bench/test/*.test.ts"
+    "bench:test": "tsc -p bench && node --test bench/test/*.test.ts",
+    "docs:dev": "npm run dev -w @calliopi/docs",
+    "docs:build": "npm run build -w @calliopi/docs",
+    "docs:preview": "npm run preview -w @calliopi/docs"
   }
 }
