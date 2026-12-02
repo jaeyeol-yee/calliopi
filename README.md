@@ -191,6 +191,8 @@ pi install ~/agent-labs/calliopi
 | `npm run docs:build` | `docs/.vitepress/dist`로 빌드한 뒤 링크를 검사합니다. 없는 페이지나 `#앵커`로 가는 링크가 있으면 실패 |
 | `npm run docs:preview` | 빌드한 사이트를 로컬에서 열기 |
 
+빌드에는 에이전트용 `llms.txt`(목차)와 `llms-full.txt`(전체 문서 한 파일), 페이지마다 같은 주소의 `.md`가 함께 나옵니다.
+
 페이지에서 `docs/` 밖 파일(스크립트, 패키지 README 등)로 가는 상대 링크는 사이트에서 GitHub의 그 파일 주소로 바뀝니다. 그래서 같은 Markdown이 GitHub에서도, 사이트에서도 동작합니다. PR마다 `docs` workflow가 사이트를 빌드하고, 결과물을 artifact로 올립니다.
 
 ## 확장 원칙

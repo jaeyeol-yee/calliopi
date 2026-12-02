@@ -1,6 +1,7 @@
 // Calliopi documentation site. Korean first; the pages live in docs/, internal records in notes/ stay out.
 // Package READMEs and other repository documents are mirrored as pages (see site-map.ts).
 import { defineConfig, type DefaultTheme } from 'vitepress';
+import llmstxt from 'vitepress-plugin-llms';
 import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, githubSlug, pageSource, resolveLink } from './site-map.ts';
 
 type Env = { relativePath?: string };
@@ -78,6 +79,11 @@ export default defineConfig({
         return renderImage(tokens, idx, options, env, self);
       };
     },
+  },
+
+  vite: {
+    // llms.txt, llms-full.txt and a .md next to every page. The plugin adds the base path itself: give it the origin.
+    plugins: [llmstxt({ domain: new URL(SITE_URL).origin })],
   },
 
   themeConfig: {
