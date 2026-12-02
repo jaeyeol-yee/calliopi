@@ -17,7 +17,7 @@ export class NoMultiplexerError extends Error {
   constructor() { super(`지원하는 터미널 멀티플렉서(${MULTIPLEXER_NAMES}) 안에서 실행해주세요.`); }
 }
 
-/** Which multiplexer a process name is: Rex's server binary is `rex`; tmux may title itself "tmux: server". */
+/** Identify the multiplexer from a process name, or return null if it is not recognized. */
 export function multiplexerOf(command: string): MultiplexerId | null {
   const name = command.trim().split('/').pop() ?? '';
   const id = /^(rex|herdr|tmux)\b/.exec(name)?.[1];

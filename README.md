@@ -35,11 +35,11 @@ calliopi/
     │   ├── extensions/       # 대화 기록 헤더
     │   └── themes/           # Pi 테마 JSON
     ├── calliopi-agents/      # 서브에이전트: subagent 도구, 자식 Pi (pane)
-    ├── calliopi-fanout/      # Cursor Cloud Agents 팬아웃·추적 (Pi 확장·rex 레이어 포함)
+    ├── calliopi-fanout/      # Cursor Cloud Agents 팬아웃·추적
     └── calliopi-workflows/   # fzf 워크플로우: /cl-edit, /cl-log
 ```
 
-`calliopi-fanout`은 Pi manifest에 등록된 확장으로 `/cl-fanout` 명령과 도구를 제공합니다. 독립 CLI와 rex pane에서도 사용할 수 있습니다. 사용법은 [packages/calliopi-fanout/README.md](packages/calliopi-fanout/README.md)를 보세요.
+`calliopi-fanout`은 Pi manifest에 등록된 확장으로 `/cl-fanout` 명령과 도구를 제공합니다. 터미널에서 독립 CLI로도 실행할 수 있습니다. 사용법은 [packages/calliopi-fanout/README.md](packages/calliopi-fanout/README.md)를 보세요.
 
 `calliopi-workflows`의 `/cl-edit`는 Pi floating terminal에서 fzf로 파일 하나를 골라 Vim으로 편집하고, 변경분을 다음 대화에 전달합니다. `/cl-log`는 같은 창에서 커밋 → 변경 파일 → diff를 탐색합니다. `/cl-run`은 명령을 옆 pane(또는 tmux 백그라운드 창)에서 실행해 Pi를 붙잡지 않고, `/cl-jobs`로 상태와 출력을 봅니다. 사용법은 [packages/calliopi-workflows/README.md](packages/calliopi-workflows/README.md)를 보세요.
 
@@ -139,7 +139,6 @@ core          core ◄───────────────────�
 | `@cursor/sdk` | 1.3.1 | 브라우저 로그인 경로에서만 씁니다(선택 의존성) |
 | gh (로그인 필요) | **2.18.0** | PR 상태·diff·merge·`@cursor` 댓글. `pr merge --match-head-commit` 2.13.0, `auth token` 2.17.0, `pr view --json headRefOid` 2.18.0. 실측: 1.14–2.40 바이너리 + release notes |
 | git | 1.8.5 | 원격 작업 비교에 `git -C` 사용(release notes) |
-| rex | 확인하지 않음 | 선택. 현황 pane 배치(`show`, `up`)와 외부 diff 리뷰(`r`)에만 씁니다 |
 | delta | 0.0.17 | 선택. 외부 diff 리뷰(`r`)는 `delta --paging=always`만 씁니다(release notes) |
 
 ### 개발·테스트

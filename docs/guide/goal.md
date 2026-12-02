@@ -1,5 +1,18 @@
 # goal로 끝까지 맡기기
 
-세션에 goal 하나를 열면 모델이 완료 조건을 만족할 때까지 스스로 이어서 일합니다. 그동안 맡긴 서브에이전트는 goal에 묶여 함께 정리됩니다. 명령은 `/cl-goal`, 모델 도구는 [`goal_create`, `goal_get`, `goal_update`](../reference/tools.md#goal_create)입니다.
+한 번의 응답으로 끝나지 않는 작업이라면 goal에 목표와 완료 조건을 함께 적으세요. 예를 들어 다음과 같이 요청할 수 있습니다.
 
-<!--@include: ../../packages/calliopi-agents/README.md#goal-->
+```text
+/cl-goal 로그인 실패 재시도 구현 --done 관련 테스트 통과, 401은 재시도하지 않음
+```
+
+Pi는 완료 조건을 확인하며 다음 단계를 이어 갑니다. `/cl-goal`을 인자 없이 입력하면 현재 목표, 진척, 사용량을 볼 수 있습니다.
+
+| 명령 | 동작 |
+|---|---|
+| `/cl-goal pause` | 자동 진행을 일시 중지합니다. |
+| `/cl-goal resume` | 다시 시작합니다. |
+| `/cl-goal done` | 완료 조건을 확인한 뒤 목표를 닫습니다. |
+| `/cl-goal abandon` | 목표를 완료하지 않은 상태로 닫습니다. |
+
+목표를 닫으면 연결된 실행 중 서브에이전트도 중지됩니다. 자동으로 만들어지는 goal과의 차이는 [서브에이전트와 goal](../concepts/subagents.md#자동-goal과-명시적-goal)을 참고하세요.

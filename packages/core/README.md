@@ -10,7 +10,7 @@ Calliopi의 가장 아래 계층입니다. 다른 패키지를 참조하지 않�
 | `@calliopi/core/capture` | 출력을 받는 실행기 `Capture`, 기본 구현 `capture(timeoutMs)` (시간 제한, 프롬프트 금지) |
 | `@calliopi/core/pr-lookup` | 현재 브랜치가 속한 PR 조회 `lookupPulls` |
 | `@calliopi/core/usage` | 구독 사용량 strategy(`claude`, `codex`, `cursor`, `agy`), `fetchUsage`, `defaultEnv`; provider CLI 로그인 상태 `checkCli`, `checkClis`, `CLI_CHECKS` |
-| `@calliopi/core/multiplexer` | 터미널 멀티플렉서 strategy(`rex`, `herdr`, `tmux`), `detectMultiplexer`, `openSidePane` |
+| `@calliopi/core/multiplexer` | 터미널 멀티플렉서 어댑터, `detectMultiplexer`, `openSidePane` |
 | `@calliopi/core/agents` | 서브에이전트 기록: 레지스트리(`createAgent`, `postInbox`, `writeResult`), 예산과 상속(`budgetFor`, `remaining`, `exceeded`), goal(`moveGoal`, `listGoals`, `planPrune`), 역할 카탈로그(`parseRole`, `mergeCatalog`, `roleGuidelines`), 위임 규칙(`mayDelegate`, `resolveModel`, `resolveTools`), 종료 분류(`classifyEnd`), 요청 델타 기록(`encodeRequest`, `decodeRequests`), tree(`buildTree`, `treeRows`) |
 | `@calliopi/core/notes` | 세션 메모: `appendNote`, `readNotes`, `formatNotes`. `<Pi agent dir>/calliopi-notes.jsonl`에 한 줄에 하나씩(0600) |
 | `@calliopi/core/smells` | 세션 smell: Pi 세션 entry에서 읽는 결정적 감지기 `sessionSmells`(`repeat`, `error-streak`, `interrupted`, `context-jump`, `restate`, `backtrack`), 세션의 결과와 하네스 버전을 읽는 `sessionInfo`, `summarizeSmells`, `formatSmells`. 세기만 하고 모델에게 아무것도 보내지 않음 |
@@ -60,12 +60,10 @@ const picked = await runWorkflow(step, { run, directory, setFooter, cancelled })
 
 Pi는 자기 화면을 나눌 수 없어서(overlay는 대화 기록을 가립니다) 옆에 띄우는 화면은 멀티플렉서 pane에 엽니다. 멀티플렉서마다 strategy 하나가 `openSide`(오른쪽에 새 pane)와 `moveBeside`(있는 pane을 오른쪽으로)를 구현합니다.
 
-- **판정**: 지금 Pi가 들어 있는 멀티플렉서, 즉 **조상 프로세스 중 가장 가까운** `rex`·`herdr`·`tmux`를 씁니다(`ps -A -o pid=,ppid=,comm=` 한 번). 멀티플렉서는 중첩되고(tmux 안의 herdr, Rex 안의 tmux) 환경 변수를 물려주므로 환경 변수만으로는 고를 수 없습니다. pane id는 그 멀티플렉서의 환경 변수에서 읽습니다.
-- `ps`가 실패하거나 아무것도 찾지 못하면 환경 변수로 Rex → herdr → tmux 순서입니다. `CALLIOPI_MULTIPLEXER=rex|herdr|tmux`로 강제할 수 있습니다.
+멀티플렉서가 중첩돼 있으면 Pi에서 가장 가까운 조상 프로세스를 기준으로 고릅니다. 프로세스로 판별하지 못하면 환경 변수를 사용합니다. 필요하면 `CALLIOPI_MULTIPLEXER=herdr` 또는 `CALLIOPI_MULTIPLEXER=tmux`로 지정할 수 있습니다.
 
 | | 이 pane | 새 pane | 프로그램 종료 후 유지(`keepOpen`) |
 |---|---|---|---|
-| Rex | `REX_SESSION`, `REX_BLOCK` | `rex split --split=right -- 명령…` | `--keep-open` |
 | herdr | `HERDR_PANE_ID`, `HERDR_SOCKET_PATH` | `herdr pane split` 뒤 `pane run`으로 실행 스크립트 한 줄 | 사용자 셸이 남음 |
 | tmux (3.1+) | `TMUX`, `TMUX_PANE` | `tmux split-window -h -l N% -- 명령…` | 종료 후 Enter를 기다리는 `sh`로 감쌈 |
 

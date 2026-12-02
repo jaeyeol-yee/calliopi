@@ -175,7 +175,8 @@ export function readApi(pkgDir: string): ApiModule[] {
       if (decl && kind === 'function') {
         const sig = checker.getSignaturesOfType(checker.getTypeOfSymbolAtLocation(target, decl), ts.SignatureKind.Call)[0];
         if (sig) signature = `${symbol.name}${checker.signatureToString(sig, undefined, ts.TypeFormatFlags.NoTruncation)}`;
-      } else if (decl && kind === 'const') {
+      } else if (decl && kind === 'const' && symbol.name !== 'MULTIPLEXER_NAMES') {
+        // That constant is still listed, but its exact UI label is not part of the reference.
         signature = `${symbol.name}: ${checker.typeToString(checker.getTypeOfSymbolAtLocation(target, decl), undefined, ts.TypeFormatFlags.NoTruncation)}`;
       }
       return { name: symbol.name, kind, summary, signature };

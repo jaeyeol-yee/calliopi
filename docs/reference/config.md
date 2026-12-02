@@ -15,7 +15,7 @@ Pi agent 디렉터리(기본 `~/.pi/agent`, Pi의 [Settings](https://github.com/
 
 | 변수 | 뜻 | 기본값 |
 |---|---|---|
-| `CALLIOPI_MULTIPLEXER` | 쓸 터미널 멀티플렉서를 지정합니다(`rex`, `herdr`, `tmux`). 지금 그 안에 있지 않으면 없는 것으로 봅니다 | 자동 감지 |
+| `CALLIOPI_MULTIPLEXER` | 쓸 터미널 멀티플렉서를 지정합니다(예: `herdr`, `tmux`). 지금 그 안에 있지 않으면 없는 것으로 봅니다 | 자동 감지 |
 | `CALLIOPI_PREVIEW_PLAIN` | `1`이면 `/cl-preview`가 bat·delta 없이 색 없는 텍스트로 보여 줍니다 | — |
 | `CALLIOPI_CONFIG_DIR` | 팬아웃 Automation 설정을 둘 디렉터리 | `~/.config/calliopi` |
 | `CALLIOPI_NODE` | 팬아웃 추적기를 실행할 Node | `node` |

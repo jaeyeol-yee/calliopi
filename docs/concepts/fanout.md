@@ -1,11 +1,7 @@
 # 팬아웃의 상태와 레지스트리
 
-`calliopi-fanout`이 Cursor Cloud Agents의 상태를 어떻게 추적하는지 설명합니다. 쓰는 방법은 [Cursor Cloud로 팬아웃하기](../guide/fanout.md)에 있습니다.
+팬아웃에는 두 종류의 상태가 있습니다. Cursor는 에이전트가 작업을 끝냈는지 알려 주고, GitHub는 그 결과로 열린 PR이 병합됐는지 알려 줍니다. 에이전트가 일을 끝내도 PR이 열려 있다면 검토할 일이 남아 있습니다.
 
-<!--@include: ../../packages/calliopi-fanout/README.md#dedicated-->
+Calliopi는 배치, 실행 상태, 결과를 로컬 `registry.json`에 기록합니다. 현황 창과 보고서는 이 파일을 읽으므로 화면을 스크롤할 때마다 Cursor에 요청하지 않습니다. GitHub의 PR 상태는 별도로 갱신됩니다.
 
-<!--@include: ../../packages/calliopi-fanout/README.md#diagrams-->
-
-<!--@include: ../../packages/calliopi-fanout/README.md#registry-->
-
-<!--@include: ../../packages/calliopi-fanout/README.md#limits-->
+로컬에서 완료 항목을 보관하면 기본 목록에서 24시간 뒤 숨지만 기록을 지우지는 않습니다. 아직 검토할 PR은 목록에 남습니다. 작업을 보내고 결과를 보는 방법은 [팬아웃 가이드](../guide/fanout.md)에 있습니다.

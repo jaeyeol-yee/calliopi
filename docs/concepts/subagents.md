@@ -1,11 +1,13 @@
 # 서브에이전트와 goal
 
-모델이 일을 맡기면 자식 Pi가 부모 Pi의 pseudo-terminal에서 그 일을 합니다. 이 페이지는 위임 규칙, 자식 Pi의 수명, goal과 정리가 어떻게 동작하는지 설명합니다. 쓰는 방법은 [서브에이전트에 일 맡기기](../guide/delegate.md)에 있습니다.
+서브에이전트는 부모 Pi가 정해 준 과제, 완료 조건, 예산으로 실행되는 별도 Pi입니다. 역할은 사용할 도구와 권한을 정합니다. 대화 전체를 복사하지는 않습니다. 역할에 따라 위임 시점의 요약을 보내거나, 과제만 전달합니다.
 
-Pi 자체의 세션과 에이전트 루프는 [Pi 문서의 How Pi works](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md)에 있습니다.
+대부분의 위임은 백그라운드에서 실행됩니다. 부모는 다른 일을 하다가 완료 결과를 받습니다. 다음 단계에 결과가 꼭 필요하면 부모가 기다리는 방식으로 위임할 수 있습니다.
 
-<!--@include: ../../packages/calliopi-agents/README.md#context-summary-->
+## 자동 goal과 명시적 goal
 
-<!--@include: ../../packages/calliopi-agents/README.md#child-->
+열린 goal 없이 위임하면 Calliopi가 자동 goal을 만들어 해당 작업들을 묶습니다. 이 goal은 일을 더 시작하게 하지 않으며, 위임한 작업이 모두 끝나면 닫힙니다.
 
-<!--@include: ../../packages/calliopi-agents/README.md#gc-->
+`/cl-goal`로 만든 명시적 goal은 다릅니다. 목표와 완료 조건을 모델에 계속 알려 주고, 완료되거나 중단 조건에 닿을 때까지 다음 단계를 이어 갑니다. 명시적 goal을 닫으면 연결된 실행 중 에이전트도 중지합니다.
+
+직접 해 보려면 [서브에이전트에 일 맡기기](../guide/delegate.md) 또는 [goal로 끝까지 맡기기](../guide/goal.md)를 참고하세요.

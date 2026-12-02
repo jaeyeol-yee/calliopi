@@ -1,7 +1,9 @@
 # 서브에이전트에 일 맡기기
 
-모델에게 "리뷰어한테 맡겨", "scout로 조사해 줘"처럼 말하면 모델이 `subagent` 도구로 자식 Pi를 띄웁니다. 자식은 계약(과제, 완료 조건, 예산)대로 일하고 결과를 보고합니다. 동작 원리는 [서브에이전트와 goal](../concepts/subagents.md), 인자 형식은 [모델 도구의 subagent](../reference/tools.md#subagent)에 있습니다.
+변경을 검토받거나, 본 작업과 독립적인 조사를 맡길 때 서브에이전트를 사용합니다. 변경 사항이 있는 프로젝트에서 Pi에 이렇게 요청해 보세요.
 
-<!--@include: ../../packages/calliopi-agents/README.md#delegate-->
+> 리뷰어에게 현재 변경을 검토해 달라고 해 줘. 파일은 수정하지 말고, 문제가 있으면 근거와 줄 번호를 알려 줘.
 
-<!--@include: ../../packages/calliopi-agents/README.md#agents-view-->
+모델이 리뷰어를 띄우면 `/cl-agents`에서 진행 상황을 볼 수 있습니다. 목록에서 에이전트를 선택하고 Enter를 누르면 자식 Pi의 화면이 열립니다. 백그라운드 작업이 끝나면 결과가 부모 대화에 들어옵니다.
+
+역할에 따라 승인 창이 열릴 수 있습니다. 어떤 배경이 전달되고 작업이 어떻게 끝나는지는 [서브에이전트와 goal](../concepts/subagents.md)을 참고하세요. 권한과 예산의 세부 규칙은 [위임 도구 설명](../packages/calliopi-agents.md#위임-subagent-도구)에 있습니다.

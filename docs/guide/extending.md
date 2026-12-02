@@ -1,6 +1,6 @@
 # 확장에서 쓰기
 
-Calliopi의 아래 계층 패키지(`core`, `ui`)는 Pi 확장에서 가져다 쓸 수 있습니다. 이 페이지의 코드 예시는 사이트를 빌드할 때 패키지 소스(`.ts`)를 기준으로 타입 검사를 받습니다. API가 바뀌어 예시가 맞지 않게 되면 빌드가 실패합니다. 코드 위에 마우스를 올리면 타입이 보입니다.
+Pi 확장에서 `@calliopi/core`로 사용량을 조회하거나 파일 선택 절차를 만들 수 있습니다. 화면 부품은 [`@calliopi/ui`](../reference/api/ui.md)에서 가져옵니다.
 
 ## CLI 로그인 상태 확인
 
@@ -35,7 +35,7 @@ for (const { label, metrics, error } of snapshots) {
 
 ## fzf 워크플로우 만들기
 
-`@calliopi/core/workflow`의 `runWorkflow`는 fzf 단계를 쌓아 가며 실행합니다. 항목을 고르면 다음 단계로 가거나(`next`), 그 자리에 머물거나(`'stay'`), 값으로 끝납니다(`done`). 프로그램을 실행하는 함수(`run`)는 주입받으므로, Pi의 floating terminal에서도 테스트용 가짜에서도 같은 코드가 돕니다.
+`@calliopi/core/workflow`의 `runWorkflow`는 fzf 단계를 쌓아 가며 실행합니다. 항목을 고르면 다음 단계로 가거나(`next`), 그 자리에 머물거나(`'stay'`), 값으로 끝납니다(`done`). 프로그램을 실행하는 함수(`run`)는 주입받으므로, Pi의 floating terminal에서도 테스트용 가짜에서도 같은 로직을 실행할 수 있습니다.
 
 ```ts twoslash
 import type { RunProgram } from '@calliopi/core/types';
@@ -57,4 +57,4 @@ const picked = await runWorkflow(pick, { run, directory: '/tmp/my-flow' });
 //    ^?
 ```
 
-실제 사용 예는 `calliopi-workflows`의 `/cl-edit`(파일 → Vim)와 `/cl-log`(커밋 → 파일 → pager)입니다. 단계 동작의 자세한 규칙은 [core 패키지의 워크플로우](../packages/core.md#워크플로우)에 있습니다. 확장 자체를 만드는 방법(\`registerCommand\`, \`registerTool\`)은 [Pi 문서의 Extensions](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)에 있습니다.
+실제 사용 예는 `calliopi-workflows`의 `/cl-edit`(파일 → Vim)와 `/cl-log`(커밋 → 파일 → pager)입니다. 단계 동작의 자세한 규칙은 [core 패키지의 워크플로우](../packages/core.md#워크플로우)에 있습니다. Pi에 명령이나 도구를 등록하는 방법은 [Pi 문서의 Extensions](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)에 있습니다.

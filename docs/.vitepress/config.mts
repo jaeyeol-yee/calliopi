@@ -134,7 +134,7 @@ export default defineConfig({
             text: 'Getting started',
             items: [
               { text: 'What is Calliopi?', link: '/en/guide/what-is' },
-              { text: 'Install and check', link: '/en/guide/getting-started' },
+              { text: 'Install Calliopi', link: '/en/guide/getting-started' },
             ],
           },
           {
@@ -177,7 +177,7 @@ export default defineConfig({
         text: '시작하기',
         items: [
           { text: 'Calliopi란', link: '/start/what-is' },
-          { text: '설치와 검사', link: '/start/install' },
+          { text: '설치와 확인', link: '/start/install' },
           { text: '빠른 시작', link: '/start/quickstart' },
         ],
       },
@@ -199,7 +199,7 @@ export default defineConfig({
           { text: 'goal로 끝까지 맡기기', link: '/guide/goal' },
           { text: 'Cursor Cloud로 팬아웃하기', link: '/guide/fanout' },
           { text: '파일 편집과 기록 탐색', link: '/guide/edit-and-log' },
-          { text: '옆 pane에서 명령 실행', link: '/guide/run' },
+          { text: '옆 창에서 명령 실행', link: '/guide/run' },
           { text: '사용자에게 묻기', link: '/guide/ask' },
           { text: '플러그인 만들고 설치하기', link: '/guide/plugins' },
           { text: '사용량과 상태 보기', link: '/guide/status' },
