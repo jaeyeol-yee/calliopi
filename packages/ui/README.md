@@ -116,6 +116,8 @@ lib/terminal-overlay.ts     pane(node-pty ↔ @xterm/headless) ↔ Pi 렌더러,
 lib/terminal-input.ts       외부 Kitty 키 입력 → 내부 xterm 키 입력   export ./terminal-input
 ```
 
+floating terminal의 마우스는 휠만 다루며 **Pi fullscreen 모드 전용**입니다. regular 모드에서는 Pi가 마우스 보고를 켜지 않아 `handleMouse`가 불리지 않습니다. fullscreen에서 휠은 마우스 추적을 켠 프로그램에 포인터 아래 칸의 보고(프로그램이 요청한 SGR·구형 형식)로 가고, 그렇지 않으면 흐름이 준 `wheel` 키 매핑(`openOverlaySession`)으로 활성 pane에 갑니다. 클릭·드래그는 전달하지 않습니다. 화면은 출력이 잠깐 멈출 때, 또는 동기화 출력(DEC 2026)이 끝날 때 그려서, 반쯤 그려진 프레임을 보이지 않습니다.
+
 자식 프로세스의 ANSI 출력은 headless 터미널이 해석하고 Pi에는 화면 셀과 SGR 스타일만 전달합니다. 자식의 커서 이동·alternate screen·OSC clipboard 명령을 실제 Pi 터미널로 직접 쓰지 않습니다.
 
 `node-pty`는 네이티브 의존성입니다. 지원 플랫폼의 prebuilt 또는 로컬 빌드 환경이 필요할 수 있습니다. `node-pty@1.1.0`의 Unix prebuilt `spawn-helper` 실행 권한 누락은 이 패키지의 `postinstall`에서 보정합니다. `--ignore-scripts`로 설치했다면 `npm run postinstall -w @calliopi/ui`를 실행하세요.

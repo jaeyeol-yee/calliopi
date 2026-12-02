@@ -34,13 +34,15 @@ export interface OverlaySessionOptions<T> {
   footer?: string;
   blocked?: { kind: NonNullable<ProgramStatus['kind']>; message: string };
   inputLog?: string;
+  /** Map the wheel to a key for the running program (see TerminalOverlay.wheelKeys). Default: the wheel does nothing. */
+  wheel?: (direction: -1 | 1) => string | null;
   isShuttingDown: () => boolean;
   setClose: (close: (() => void) | undefined) => void;
   flow: (flow: OverlayFlow) => Promise<T>;
 }
 
 // Resolves with the flow's value, null when closed externally, or { error }.
-export async function openOverlaySession<T>(ctx: ExtensionContext, { cwd, title, footer, blocked, inputLog, isShuttingDown, setClose, flow }: OverlaySessionOptions<T>): Promise<T | { error: string } | null> {
+export async function openOverlaySession<T>(ctx: ExtensionContext, { cwd, title, footer, blocked, inputLog, wheel, isShuttingDown, setClose, flow }: OverlaySessionOptions<T>): Promise<T | { error: string } | null> {
   // Lazy import: other UI resources still load when native PTY dependencies are unavailable.
   const { TerminalOverlay } = await import('#lib/terminal-overlay.ts');
   let unsubscribe: (() => void) | undefined;
@@ -48,6 +50,7 @@ export async function openOverlaySession<T>(ctx: ExtensionContext, { cwd, title,
     return await ctx.ui.custom<T | { error: string } | null>((tui, theme, _keys, done) => {
       if (tui.terminal.columns < 40 || tui.terminal.rows < 12) throw new Error('창을 열려면 터미널 크기가 최소 40칸 × 12줄이어야 합니다.');
       const view = new TerminalOverlay({ tui, theme, cwd, inputLog, title, footer, ui: { CURSOR_MARKER, renderFakeCursor, truncateToWidth } });
+      if (wheel) view.wheelKeys = wheel;
       let finished = false;
       const finish = (value: T | { error: string } | null) => {
         if (finished) return;
