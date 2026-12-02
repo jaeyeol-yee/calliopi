@@ -14,6 +14,12 @@ export const PICK_STATE = 'pick-state.json';
 /** Present while the sidebar shows diffs instead of files; Ctrl+T creates/removes it. */
 export const DIFF_MARKER = 'diff-mode';
 
+/**
+ * The overlay's wheel scrolls the sidebar only, wherever the pointer is: each step is Shift+↑/↓
+ * (xterm form), bound below to preview-up/down. fzf itself keeps --no-mouse.
+ */
+export const pickWheel = (direction: -1 | 1) => direction < 0 ? '\x1b[1;2A' : '\x1b[1;2B';
+
 export interface PickState {
   cwd: string;
   /** Repository root (realpath), or null outside git: then there is no diff mode. */
@@ -55,7 +61,8 @@ export function pickFile({ candidates, directory, run, cancelled, query, scope, 
     layout: 'default',
     // Short lines: with the sidebar open the guide only gets the list's 40%. Sidebar keys are in its title.
     header: [scope, 'Enter: 옆 pane에 표시 · Esc: 취소', 'Ctrl+/: 미리보기 사이드바'].filter(Boolean).join('\n'),
-    previewWindow: 'right:60%:wrap:~1', bind: ['ctrl-/:toggle-preview', flip, 'alt-up:preview-half-page-up', 'alt-down:preview-half-page-down'],
+    previewWindow: 'right:60%:wrap:~1', bind: ['ctrl-/:toggle-preview', flip, 'alt-up:preview-half-page-up', 'alt-down:preview-half-page-down',
+      'shift-up:preview-up', 'shift-down:preview-down'],
     onSelect: ({ index }) => ({ done: candidates[index]! }),
   }, { run, directory, cancelled });
 }

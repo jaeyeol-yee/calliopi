@@ -42,5 +42,5 @@ try {
       : ['(비교할 부모 브랜치를 찾지 못했습니다)'];
   }
   // Shift+↑↓ (fzf's default) also scrolls by one line.
-  process.stdout.write([`\x1b[7m${fitAnsi(` ${title} · Alt+↑↓: 스크롤 `, width)}\x1b[0m`, ...lines.slice(0, MAX_LINES)].join('\n'));
+  process.stdout.write([`\x1b[7m${fitAnsi(` ${title} · 휠·Alt+↑↓: 스크롤 `, width)}\x1b[0m`, ...lines.slice(0, MAX_LINES)].join('\n'));
 } catch { process.stdout.write('Preview unavailable.'); }

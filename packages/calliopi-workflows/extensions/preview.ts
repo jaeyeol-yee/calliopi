@@ -7,7 +7,7 @@ import { detectMultiplexer, MULTIPLEXER_NAMES, type Exec } from '@calliopi/core/
 import { preflight, openOverlaySession } from '@calliopi/ui/overlay-session';
 import { listFiles, pickable } from '#lib/file-edit.ts';
 import { repositoryRoot } from '#lib/git-log.ts';
-import { pickFile } from '#lib/preview-pick.ts';
+import { pickFile, pickWheel } from '#lib/preview-pick.ts';
 import { changedSince, parentBranch } from '#lib/preview-git.ts';
 import { drainShares, shareMessage, paneAlive, writeRequest, CLOSED_MARKER } from '#lib/preview-share.ts';
 import type { PaneConfig } from '#lib/preview-pane.ts';
@@ -77,7 +77,7 @@ export default function (pi: ExtensionAPI) {
       try {
         const result = await openOverlaySession<string | null>(ctx, {
           cwd: ctx.cwd, title: ' Calliopi · 파일 미리보기 ', footer: ' Enter: 옆 pane에 표시 · Esc: 취소 ',
-          blocked: { kind: 'question', message: '미리볼 파일 선택 중' },
+          blocked: { kind: 'question', message: '미리볼 파일 선택 중' }, wheel: pickWheel,
           isShuttingDown: () => shuttingDown, setClose: fn => { closeOverlay = fn; },
           flow: ({ run, cancelled }) => pickFile({ candidates, directory, run, cancelled, query, scope, cwd: ctx.cwd, root, base, diffFirst: changedOnly }),
         });
