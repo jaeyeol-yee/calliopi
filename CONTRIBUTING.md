@@ -46,3 +46,12 @@ Calliopi의 버전은 **`<Pi major>.<Pi minor>.<하네스 릴리스>`** 형식�
 4. README "요구 사항"의 "Pi … 에서 검증" 표기를 새 버전으로 고칩니다.
 
 세션에 기록되는 하네스 버전(`npm run signals`가 비교에 쓰는 값)은 이 버전 번호가 아니라 git commit입니다. 같은 릴리스 안의 변경도 구분하기 위해서입니다.
+
+## 문서
+
+문서 사이트(<https://jaeyeol-yee.github.io/calliopi/>)는 `docs/`의 VitePress가 만들고, `main`에 push하면 배포됩니다. 쓰는 규칙은 [docs/README.md](docs/README.md)에 있습니다.
+
+- **기능을 바꾸는 PR은 문서도 같은 PR에서 고칩니다.** 패키지 설명은 그 패키지 README가 원본이고, 사이트는 그것을 보여 줍니다. 명령이나 도구를 추가·변경하면 [docs/commands.md](docs/commands.md)의 목록도 고칩니다.
+- **링크는 그 파일 기준의 상대 경로로 씁니다.** GitHub에서 동작하면 사이트에서도 동작합니다.
+- **`npm run docs:build`를 통과시킵니다.** 없는 페이지나 `#앵커`로 가는 링크, 타입이 틀린 `ts twoslash` 예시가 있으면 실패합니다. PR마다 `docs` workflow가 같은 검사를 하고, 빌드한 사이트를 artifact로 올립니다.
+- 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다. 사이트에는 싣지 않습니다.

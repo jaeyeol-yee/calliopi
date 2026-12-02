@@ -30,7 +30,6 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}favicon.svg` }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Calliopi' }],
-    ['meta', { property: 'og:locale', content: 'ko_KR' }],
     ['meta', { property: 'og:image', content: `${SITE_URL}og.png` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
@@ -44,6 +43,7 @@ export default defineConfig({
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description || DESCRIPTION }],
       ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:locale', content: pageData.relativePath.startsWith('en/') ? 'en_US' : 'ko_KR' }],
       ['link', { rel: 'canonical', href: url }],
     ];
   },
@@ -101,10 +101,58 @@ export default defineConfig({
 
   vite: {
     // llms.txt, llms-full.txt and a .md next to every page. The plugin adds the base path itself: give it the origin.
-    plugins: [llmstxt({ domain: new URL(SITE_URL).origin })],
+    // The English pages repeat part of the Korean ones: leave them out so nothing is in there twice.
+    plugins: [llmstxt({ domain: new URL(SITE_URL).origin, ignoreFiles: ['en/**'] })],
+  },
+
+  // Korean at the root; English at /en/ covers the overview and setup, and links to the Korean manuals.
+  locales: {
+    root: { label: '한국어', lang: 'ko-KR' },
+    en: {
+      label: 'English',
+      lang: 'en-US',
+      link: '/en/',
+      description: 'A modular local harness on top of Pi',
+      themeConfig: {
+        nav: [
+          { text: 'Guide', link: '/en/guide/what-is', activeMatch: '^/en/guide/' },
+          { text: 'Packages (Korean)', link: '/packages/calliopi-agents' },
+        ],
+        sidebar: [
+          {
+            text: 'Getting started',
+            items: [
+              { text: 'What is Calliopi?', link: '/en/guide/what-is' },
+              { text: 'Install and check', link: '/en/guide/getting-started' },
+            ],
+          },
+          {
+            text: 'In Korean',
+            items: [
+              { text: 'Commands and tools', link: '/commands' },
+              { text: 'Using it from an extension', link: '/guide/extending' },
+              { text: 'Contributing', link: '/dev/contributing' },
+            ],
+          },
+        ],
+        editLink: { pattern: ({ frontmatter }) => frontmatter.editUrl as string, text: 'Edit this page on GitHub' },
+        lastUpdated: { text: 'Last updated' },
+        outline: { level: [2, 3], label: 'On this page' },
+        docFooter: { prev: 'Previous', next: 'Next' },
+        darkModeSwitchLabel: 'Appearance',
+        lightModeSwitchTitle: 'Switch to light theme',
+        darkModeSwitchTitle: 'Switch to dark theme',
+        sidebarMenuLabel: 'Menu',
+        returnToTopLabel: 'Return to top',
+        langMenuLabel: 'Language',
+        notFound: { title: 'Page not found', quote: 'The address changed, or the page does not exist.', linkText: 'Go home' },
+      },
+    },
   },
 
   themeConfig: {
+    // Most pages exist in Korean only: switching the language goes to that language's home.
+    i18nRouting: false,
     nav: [
       { text: '가이드', link: '/guide/what-is', activeMatch: '^/(guide|commands)' },
       { text: '패키지', link: '/packages/calliopi-agents', activeMatch: '^/packages/' },
@@ -143,14 +191,18 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: { buttonText: '검색', buttonAriaLabel: '검색' },
-          modal: {
-            displayDetails: '자세히 보기',
-            resetButtonTitle: '검색어 지우기',
-            backButtonTitle: '닫기',
-            noResultsText: '결과가 없습니다',
-            footer: { selectText: '선택', navigateText: '이동', closeText: '닫기' },
+        locales: {
+          root: {
+            translations: {
+              button: { buttonText: '검색', buttonAriaLabel: '검색' },
+              modal: {
+                displayDetails: '자세히 보기',
+                resetButtonTitle: '검색어 지우기',
+                backButtonTitle: '닫기',
+                noResultsText: '결과가 없습니다',
+                footer: { selectText: '선택', navigateText: '이동', closeText: '닫기' },
+              },
+            },
           },
         },
       },
