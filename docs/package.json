@@ -5,10 +5,15 @@
   "description": "Calliopi documentation site (VitePress). Not a Pi package.",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "vitepress build",
-    "preview": "vitepress preview"
+    "build": "vitepress build && node scripts/check-links.ts",
+    "preview": "vitepress preview",
+    "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "vitepress": "^1.6.4"
+  },
+  "imports": {
+    "#vitepress/*": "./.vitepress/*",
+    "#scripts/*": "./scripts/*"
   }
 }

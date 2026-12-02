@@ -188,7 +188,7 @@ pi install ~/agent-labs/calliopi
 | 명령 | 내용 |
 |---|---|
 | `npm run docs:dev` | 로컬 개발 서버(저장하면 바로 반영) |
-| `npm run docs:build` | `docs/.vitepress/dist`로 빌드. `docs/` 안의 깨진 링크는 빌드 실패 |
+| `npm run docs:build` | `docs/.vitepress/dist`로 빌드한 뒤 링크를 검사합니다. 없는 페이지나 `#앵커`로 가는 링크가 있으면 실패 |
 | `npm run docs:preview` | 빌드한 사이트를 로컬에서 열기 |
 
 페이지에서 `docs/` 밖 파일(스크립트, 패키지 README 등)로 가는 상대 링크는 사이트에서 GitHub의 그 파일 주소로 바뀝니다. 그래서 같은 Markdown이 GitHub에서도, 사이트에서도 동작합니다. PR마다 `docs` workflow가 사이트를 빌드하고, 결과물을 artifact로 올립니다.

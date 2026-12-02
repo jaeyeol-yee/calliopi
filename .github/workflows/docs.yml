@@ -1,6 +1,7 @@
 # Build the documentation site (docs/, VitePress) on every pull request that can change it, and keep
-# the built site as an artifact to download and open locally. A dead link inside docs/ fails the build.
-# Deployment is a later step.
+# the built site as an artifact to download and open locally. The build fails on a link to a missing
+# page (VitePress) or to a missing #anchor (docs/scripts/check-links.ts); docs/test checks how links in
+# mirrored READMEs are resolved.
 name: docs
 
 on:
@@ -31,6 +32,13 @@ jobs:
           cache: npm
       # The site needs no native module (node-pty): skip install scripts.
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test -w @calliopi/docs
+      # VitePress caches dependency pre-bundling here; keyed on the lockfile and the site config.
+      - uses: actions/cache@v4
+        with:
+          path: docs/.vitepress/cache
+          key: vitepress-${{ runner.os }}-${{ hashFiles('package-lock.json', 'docs/.vitepress/*.ts', 'docs/.vitepress/*.mts') }}
+          restore-keys: vitepress-${{ runner.os }}-
       - run: npm run docs:build
       - uses: actions/upload-artifact@v4
         with:
