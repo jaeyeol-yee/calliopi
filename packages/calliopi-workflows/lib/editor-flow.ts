@@ -8,6 +8,14 @@ import { snapshot, changeMessage, resolveProjectFile } from '#lib/file-edit.ts';
 
 const preview = fileURLToPath(new URL('../bin/file-preview.ts', import.meta.url));
 
+/**
+ * Vim arguments: the wheel reaches Vim only as mouse reports, so turn 'mouse' on when it is empty
+ * (a vimrc skips defaults.vim, leaving it empty). An explicit `set mouse=` looks the same and is
+ * turned on too; a non-empty value such as `mouse=n` is kept. The overlay forwards only the wheel,
+ * so clicks and drags do nothing either way. The report encoding follows what Vim asks for.
+ */
+export const VIM_ARGS = ['-c', 'if empty(&mouse) | set mouse=a | endif'];
+
 export interface EditResult {
   file: string;
   content: string | null;
@@ -33,7 +41,7 @@ export async function editOneFile({ cwd, candidates, directory, run, cancelled =
       const file = candidates[index]!;
       const absolute = resolveProjectFile(cwd, file);
       const before = snapshot(cwd, file);
-      const editor = await io.run('vim', ['--', absolute]);
+      const editor = await io.run('vim', [...VIM_ARGS, '--', absolute]);
       return { done: { file, content: changeMessage(file, before, snapshot(cwd, file)), exitCode: editor.exitCode } };
     },
   }, { run, directory, cancelled });

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { changeMessage, snapshot, resolveProjectFile, sensitivePath, listFiles, pickable, MAX_FILE_BYTES } from '#lib/file-edit.ts';
-import { editOneFile } from '#lib/editor-flow.ts';
+import { editOneFile, VIM_ARGS } from '#lib/editor-flow.ts';
 
 function fixture(t: TestContext) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'calliopi-ui-test-'));
@@ -120,7 +120,7 @@ test('flow returns on fzf cancellation and only launches Vim after valid selecti
       fs.writeFileSync(path.join(temp, 'files.out'), '\x000\t-file with spaces\0');
     } else {
       assert.equal(command, 'vim');
-      assert.deepEqual(args, ['--', path.join(fs.realpathSync(dir), '-file with spaces')]);
+      assert.deepEqual(args, [...VIM_ARGS, '--', path.join(fs.realpathSync(dir), '-file with spaces')]);
       fs.writeFileSync(path.join(dir, '-file with spaces'), 'after\n');
     }
     return { exitCode: 0 };
