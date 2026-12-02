@@ -12,14 +12,15 @@ npm test -w @calliopi/docs   # 링크 해석 규칙 테스트
 
 | 경로 | 내용 |
 |---|---|
-| `index.md`, `guide/`, `commands.md` | 사이트에만 있는 페이지 |
-| `packages/*.md`, `dev/*.md` | 패키지 README와 저장소 문서(`CONTRIBUTING.md`, `bench/README.md`, `demo/README.md`)를 `@include`로 가져오는 자리표시. **내용은 원본에서 고칩니다** |
+| `index.md`, `start/`, `concepts/`, `guide/` | 페이지. 개념·가이드 페이지는 주로 README 구간을 `@include`합니다 |
+| `reference/` | `commands.md`, `tools.md`, `api/`는 빌드 전에 `scripts/gen-reference.ts`가 소스에서 생성합니다(커밋하지 않음). `cli.md`, `config.md`는 손으로 씁니다 |
+| `packages/*.md`, `dev/*.md` | 패키지 README와 저장소 문서(`CONTRIBUTING.md`, `bench/README.md`, `demo/README.md`) 전체를 가져오는 자리표시. **내용은 원본에서 고칩니다.** 패키지 페이지는 링크 대상으로만 두고 검색에서 뺍니다 |
 | `cloud.md` | 사이트 주소는 `/dev/cloud` (`rewrites`). 스크립트가 이 경로를 참조해서 파일은 그대로 둡니다 |
 | `en/` | 영어 페이지(개요와 설치). 패키지 매뉴얼은 한국어로만 있습니다 |
 | `.vitepress/site-map.ts` | 사이트가 보여 주는 저장소 파일 목록과 링크 해석 규칙 |
 | `.vitepress/config.mts` | 사이트 설정 |
 | `scripts/check-links.ts` | 빌드 뒤 링크·앵커 검사 |
-| `public/` | 파비콘, 공유 이미지(`og.png`) |
+| `public/` | 파비콘, 공유 이미지(`og.png`). `public/scenarios`는 `assets/scenarios`(데모 GIF)로 가는 링크입니다 |
 
 저장소 안에서만 쓰는 기록(모델 문구의 근거, 조사 메모)은 `notes/`에 두고 사이트에 싣지 않습니다.
 
@@ -43,4 +44,27 @@ npm test -w @calliopi/docs   # 링크 해석 규칙 테스트
 
 ## 바꿀 때
 
-기능을 바꾸는 PR은 그 기능의 README(그리고 사이트에만 있는 페이지, 예: `commands.md`)를 같은 PR에서 고칩니다.
+기능을 바꾸는 PR은 그 기능의 README를 같은 PR에서 고칩니다. 명령·도구 설명은 등록 코드에서, API 요약은 doc comment에서 고칩니다.
+
+## README 구간
+
+가이드와 개념 페이지는 README의 일부를 가져옵니다.
+
+```md
+<!-- #region run -->
+## /cl-run, /cl-jobs: 옆 pane에서 명령 실행
+…
+<!-- #endregion run -->
+```
+
+```md
+<!--@include: ../../packages/calliopi-workflows/README.md#run-->
+```
+
+- 구간 표시는 GitHub 화면에 보이지 않습니다. 구간 하나는 보통 `##` 섹션 하나입니다.
+- 가져온 글의 링크와 이미지는 페이지 기준으로 다시 계산됩니다. README에서 쓰던 상대 링크를 그대로 씁니다. 같은 README 안의 `#앵커`는 그 README 페이지로 갑니다.
+- 없는 구간을 가져오면 빌드가 실패합니다.
+
+## 데모 GIF
+
+`demo/scenarios/<name>.yaml`로 녹화한 `assets/scenarios/<name>.gif`는 README와 페이지에서 `../../assets/scenarios/<name>.gif`처럼 상대 경로로 넣습니다. 사이트는 이 GIF를 직접 내려줍니다(`/scenarios/<name>.gif`).

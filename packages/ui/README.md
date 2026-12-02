@@ -2,6 +2,7 @@
 
 Calliopi의 표현 계층입니다. floating terminal overlay, 표, 대화 기록 헤더처럼 **화면과 입력**만 다룹니다. 어떤 작업을 할지는 애플리케이션(`calliopi-fanout`, `calliopi-workflows`)이 정합니다.
 
+<!-- #region headers -->
 ## 대화 기록 헤더와 thinking 테두리
 
 대화 기록에서 사용자 입력과 Pi의 각 응답(모델 턴)을 헤더로 구분하고, thinking을 테두리 상자로 묶습니다. 배경색을 쓰지 않으므로 테마와 무관하게 보입니다.
@@ -31,6 +32,7 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 - **thinking 테두리**: 클릭으로 펼치고 접는 동작은 그대로입니다. 폭이 좁으면 제목을 `∴`로 줄이고, 그래도 좁으면 테두리 없이 그립니다.
 - **표시만 바꿉니다.** 저장된 메시지와 모델에 전달되는 내용은 그대로입니다.
 
+<!-- #region headers-impl -->
 ### 구현 방식과 안전장치
 
 확장 API로는 이 위치에 헤더를 넣을 수 없습니다. Markdown 변환 훅은 텍스트 블록마다만 호출되고, 도구만 호출하는 응답이나 숨긴 thinking에는 닿지 않습니다. 그래서 Pi가 공개 export하는 `AssistantMessageComponent`·`UserMessageComponent`의 `render`를, thinking 테두리는 `updateContent`를 감쌉니다.
@@ -39,7 +41,10 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 - `/reload`·세션 종료 때 원래 함수로 되돌리고, 다시 불러와도 두 번 감싸지 않습니다.
 - 클래스 모양이 예상과 다르면(Pi 업데이트 등) 감싸지 않습니다. 이때 헤더는 Markdown 변환 훅으로 대신 그립니다. 도구만 호출하는 응답과 thinking 앞에는 붙지 않고, thinking 테두리는 꺼집니다. `/cl-headers`가 어느 경로인지 알려줍니다.
 - Pi의 내부 구조에 기대므로 Pi를 업데이트하면 `npm test --workspace @calliopi/ui`로 확인하세요. 실제 Pi 컴포넌트를 그려서 순서·폭·클릭·복구를 검증합니다.
+<!-- #endregion headers-impl -->
+<!-- #endregion headers -->
 
+<!-- #region footer-slot -->
 ## UI override: footer 슬롯
 
 `lib/ui-override/footer-slot.ts`의 `FooterSlot`은 Pi footer 첫 줄(`~/repo (branch)`)의 오른쪽 빈 공간을 슬롯으로 씁니다. Pi의 `FooterComponent.render`를 감싸서 footer가 그리는 첫 줄 끝에 슬롯을 오른쪽 정렬로 붙입니다. 확장은 `slot.set(key, text)`로 조각을 채우거나 지웁니다. 여러 조각은 key 순서로 두 칸 띄워 잇습니다.
@@ -55,7 +60,9 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 - **overlay를 쓰지 않는 이유**: 예전에는 그 자리에 non-capturing overlay를 띄웠습니다. 그런데 fullscreen 모드에서 overlay가 하나라도 보이면 Pi(pi-tui `hasOverlay()`)가 마우스 선택을 대화 기록의 스크롤 영역에 연결하지 않아, 드래그로 화면 끝을 넘어가며 고르는 자동 스크롤과 스크롤바 끌기가 막혔습니다. `npm run smoke`(`scripts/selection-smoke.ts`)가 실제 Pi에서 슬롯이 그려지는지와 드래그 자동 스크롤을 함께 확인합니다.
 - **footer가 없을 때**: 다른 확장이 footer를 바꾸면(`setFooter`) Pi의 `FooterComponent`가 그려지지 않으므로 슬롯도 보이지 않습니다.
 - **해제**: `unmount`가 원래 render를 되돌립니다. `/reload`로 다시 mount해도 두 번 감싸지 않습니다.
+<!-- #endregion footer-slot -->
 
+<!-- #region branch -->
 ## 브랜치 상태 (`/cl-branch`)
 
 현재 브랜치가 PR에 들어 있으면 footer 슬롯에 `onto owner/repo#N 상태`를 표시합니다. PR이 없으면 아무것도 표시하지 않습니다.
@@ -71,7 +78,9 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 - **명령**: `/cl-branch`는 PR 전체 목록(링크 포함), `/cl-branch refresh`는 즉시 다시 조회, `/cl-branch on|off`는 footer 표시를 켜고 끕니다.
 - **설정**: `~/.pi/agent/calliopi-ui.json`의 `branchStatus`(`enabled`, `pollSeconds`). fullscreen TUI에서만 표시합니다(`tuiMode: regular`에서는 꺼짐).
 - **요구 사항**: `git`, 로그인한 `gh`. GitHub(github.com) remote만 봅니다.
+<!-- #endregion branch -->
 
+<!-- #region usage -->
 ## 구독 사용량과 CLI 상태 (`/cl-usage`)
 
 overlay 패널에 탭 두 개를 둡니다. 조회는 `@calliopi/core/usage`가 합니다.
@@ -124,6 +133,7 @@ overlay 패널에 탭 두 개를 둡니다. 조회는 `@calliopi/core/usage`가 
 - **키**: `Tab`·`→`는 다음 탭, `Shift+Tab`·`←`는 이전 탭, `1`·`2`는 해당 탭으로 바로 갑니다. `r`은 지금 탭을 새로 고치고, `Esc`·`q`는 닫습니다. 각 탭은 처음 볼 때 불러옵니다. 패널이 열려 있는 동안 남은 시간은 1분마다 다시 그립니다.
 - **설정**: `~/.pi/agent/calliopi-ui.json`의 `usage.providers`(기본 `["claude", "codex", "cursor", "agy"]`). 기본 목록에서는 이 컴퓨터에 없는 도구(예: `agy`)의 사용량 박스를 숨깁니다. 이름으로 직접 고르면 숨기지 않습니다.
 - **인증 정보**: 이 컴퓨터에 이미 있는 로그인을 읽기만 합니다. 자세한 순서는 [core README](../core/README.md#구독-사용량). macOS에서 Pi에 Anthropic 로그인이 없으면 Claude Code의 Keychain 항목을 읽으며, 이때 macOS가 접근 허용을 한 번 물을 수 있습니다. Cursor는 `sqlite3`가 필요합니다.
+<!-- #endregion usage -->
 
 ## 구조
 

@@ -4,6 +4,7 @@
 
 매니저가 아닙니다. 설치자용 보안 감사, 레지스트리, 게시는 하지 않습니다.
 
+<!-- #region commands -->
 ## 명령
 
 | 명령 | 하는 일 | 바꾸는 것 |
@@ -22,12 +23,16 @@
 | `eval [경로]` | Claude Code 평가 형식(`evals/`)을 각 클라이언트에서 실행 | `evals/results/` |
 
 공통 옵션: `--client pi,claude,codex,cursor`(기본: 플러그인에 매니페스트가 있는 클라이언트. `doctor`는 `grokbot`도 받고 기본이 다섯 전부), `--local`(프로젝트 범위, 기본은 개인 설정), `--json`, `--yes`(확인 생략), `--dry-run`(계획만).
+<!-- #endregion commands -->
 
+<!-- #region principles -->
 ## 원칙
 
 - **클라이언트 CLI가 있으면 그것으로 합니다.** 클라이언트가 관리하는 상태 파일(`installed_plugins.json`, `known_marketplaces.json`, `config.toml`)은 직접 쓰지 않습니다. `codex`가 버전 관리자 뒤에 숨어 있으면 `PLUGSMITH_CODEX_BIN`으로 경로를 줍니다(`PLUGSMITH_<CLIENT>_BIN`).
 - **설정을 바꾸는 명령은 계획을 먼저 보여 주고 확인을 받습니다.** 바꾼 것은 `~/.pi/agent/plugsmith/`에 백업과 기록(journal)으로 남습니다.
+<!-- #endregion principles -->
 
+<!-- #region install -->
 ## `install`이 클라이언트마다 하는 일
 
 | 클라이언트 | 덮어쓰는 방식 | `uninstall` |
@@ -40,7 +45,9 @@
 플러그인이나 마켓플레이스 이름을 바꾼 뒤, 또는 체크아웃 폴더를 옮긴 뒤에는 `install`을 다시 실행하면 됩니다. 기록에 남은 예전 설치(이 체크아웃의 옛 이름이나 옛 마켓플레이스, 또는 사라진 경로에서 설치한 같은 이름의 플러그인)를 먼저 되돌리고, 그다음 계획을 세워 설치합니다. 예전 설치가 plugsmith가 쓴 플러그인 안 파일(예: 마켓플레이스 파일)을 그 뒤 사용자가 고쳤다면 고친 내용을 그대로 둡니다. 다른 경로에 아직 있는 체크아웃의 설치는 건드리지 않습니다. `status`는 이런 예전 설치를 알려 줍니다.
 
 같은 플러그인의 두 사본이 함께 켜지면: Pi는 도구 이름이 겹칠 때 시작하지 못하고(직접 확인), Claude는 hooks를 한쪽만 등록하며, Cursor는 둘 다 로드합니다. `status`가 이를 보여 줍니다.
+<!-- #endregion install -->
 
+<!-- #region doctor -->
 ## `doctor`: 클라이언트마다 쓸 수 있는지
 
 결과는 클라이언트마다 `ok`(그대로 읽음), `maybe`(문제없이 읽지만 대체 매니페스트로 읽음), `issues`(읽지만 경고·오류가 있거나 무시하는 구성 요소가 있음), `no`(읽지 못함) 넷 중 하나입니다. `maybe`는 Cursor와 Grok Bot이 `.cursor-plugin/plugin.json` 없이 `plugin.json`이나 `.claude-plugin/plugin.json`을 읽을 때입니다. 다른 형식의 매니페스트를 어떻게 다루는지는 자기 형식보다 덜 확실하기 때문입니다. 대체 매니페스트에 문제도 있으면 `issues`입니다. `no`는 클라이언트가 읽는 매니페스트가 없거나, 그 매니페스트가 깨졌거나 스키마·이름 규칙을 어길 때입니다(Codex가 거부하는 1.1.0 `plugin.json` 포함). 로드는 되는 오류(예: Pi host 패키지를 `dependencies`에 둠)는 `issues`입니다. `no`가 하나라도 있으면 종료 코드 1, `--strict`면 `ok`가 아닌 모든 결과(`maybe`, `issues`)가 1입니다. 클라이언트 CLI나 앱을 찾거나 실행하지 않습니다.
@@ -59,7 +66,9 @@ Grok Bot은 Cursor와 같은 회사(Anysphere)가 만든 데스크톱 앱이고,
 - `$schema`가 Agent Plugins 1.0.0 id가 아니면 경고(Grok Bot은 읽되 표시함)
 - `displayName`이 없으면 이름이 그대로 보인다고 알림
 - 다른 매니페스트가 있지만 읽히지 않으면 알림
+<!-- #endregion doctor -->
 
+<!-- #region lint-layers -->
 ## lint 규칙 계층
 
 - **core**: Agent Plugins `plugin.json`, `mcp.json`, `hooks.json`을 포함된 스키마(1.0.0, 1.1.0, Apache-2.0)로 검사. 알 수 없는 최상위 필드는 경고, 나머지 스키마 위반은 오류. 이름 규칙, 고정 위치의 종류, 플러그인 밖으로 나가는 경로와 심볼릭 링크.
@@ -68,7 +77,9 @@ Grok Bot은 Cursor와 같은 회사(Anysphere)가 만든 데스크톱 앱이고,
 - **cross / dup**: 매니페스트 간 이름·버전·설명 불일치, Claude 버전 고정, 마켓플레이스 항목 이름과 매니페스트 이름 불일치, 중복 스킬·명령·MCP 서버.
 
 `create`가 만든 플러그인은 모든 `--with` 조합에서 lint 오류와 경고가 없고 `claude plugin validate`를 통과합니다.
+<!-- #endregion lint-layers -->
 
+<!-- #region eval -->
 ## `eval`: Claude Code 평가 형식 호환
 
 같은 `evals/`(`prompt.md`, `case.yaml`, `graders/*.md`, `mocks/`)를 네 클라이언트에서 돌립니다.
@@ -79,6 +90,7 @@ Grok Bot은 Cursor와 같은 회사(Anysphere)가 만든 데스크톱 앱이고,
 - **cursor**: `cursor-agent -p`. Cursor는 실제 `~/.cursor`에서 플러그인을 읽으므로 `install`로 넣어 둔 사본으로 플러그인 켬 조건만 돌립니다.
 
 채점은 Claude 방식 그대로입니다: `regex`(contains, not_contains, count:N; last_message, trace, files, file, mock_calls), `tool_used`, `tool_order`, `file_exists`, 가중치, 두 조건 실행에서 `Skill`과 mock 호출 grader 제외, 실행 점수(통과 가중 비율), 케이스 점수(평균), Δ, `--threshold`. 각 클라이언트의 도구 호출은 Claude 도구 이름과 입력 키로 바꾸고, `skills/<이름>/SKILL.md`를 읽으면 `Skill` 호출로 셉니다. `llm`/`baseline` grader는 `--judge-model`을 줄 때만(pi로 세 번 투표). MCP mock은 같은 mock 파일을 읽는 stdio 서버가 응답합니다(`fixed`, 치환, `expect` 위반 시 중단). `history_file`과 `add_dirs`는 Claude 밖에서 지원하지 않는다고 보고합니다. sandbox가 없는 클라이언트(Pi, Cursor)에 Bash를 허용하면 확인을 받습니다. 결과는 `evals/results/<시각>/<클라이언트>.json`에 Claude 결과 형식으로 씁니다.
+<!-- #endregion eval -->
 
 ## 테스트
 

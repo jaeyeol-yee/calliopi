@@ -51,8 +51,8 @@ Calliopi의 버전은 **`<Pi major>.<Pi minor>.<하네스 릴리스>`** 형식�
 
 문서 사이트(<https://jaeyeol-yee.github.io/calliopi/>)는 `docs/`의 VitePress가 만들고, `main`에 push하면 배포됩니다. 쓰는 규칙은 [docs/README.md](docs/README.md)에 있습니다.
 
-- **기능을 바꾸는 PR은 문서도 같은 PR에서 고칩니다.** 패키지 설명은 그 패키지 README가 원본이고, 사이트는 그것을 보여 줍니다. 명령이나 도구를 추가·변경하면 [docs/commands.md](docs/commands.md)의 목록도 고칩니다.
+- **기능을 바꾸는 PR은 문서도 같은 PR에서 고칩니다.** 패키지 설명은 그 패키지 README가 원본이고, 사이트는 그것을 보여 줍니다. 명령과 도구의 레퍼런스는 확장이 등록한 설명에서 생성되므로(`docs/scripts/gen-reference.ts`), 설명은 등록 코드에서 고칩니다. 가이드·개념 페이지는 README의 `<!-- #region … -->` 구간을 가져오므로, 구간 표시를 지우거나 이름을 바꾸면 빌드가 실패합니다.
 - **링크는 그 파일 기준의 상대 경로로 씁니다.** GitHub에서 동작하면 사이트에서도 동작합니다.
 - **`npm run docs:build`를 통과시킵니다.** 없는 페이지나 `#앵커`로 가는 링크, 타입이 틀린 `ts twoslash` 예시가 있으면 실패합니다. PR마다 `docs` workflow가 같은 검사를 하고, 빌드한 사이트를 artifact로 올립니다.
-- **패키지 소스(`packages/*/lib/`)를 고쳐도 문서 빌드가 돕니다.** `ts twoslash` 예시가 그 소스로 타입 검사를 받고, 사이트의 타입 툴팁에 소스의 doc comment가 그대로 보이기 때문입니다. export한 함수의 시그니처나 주석을 바꾸면 사이트에 어떻게 보일지도 함께 봅니다.
+- **패키지 소스(`packages/*/lib/`, `packages/*/extensions/`)를 고쳐도 문서 빌드가 돕니다.** `ts twoslash` 예시와 API 레퍼런스가 lib 소스와 doc comment에서, 명령·도구 레퍼런스가 확장의 등록 코드에서 나오기 때문입니다. export한 함수의 시그니처나 주석을 바꾸면 사이트에 어떻게 보일지도 함께 봅니다.
 - 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다. 사이트에는 싣지 않습니다.

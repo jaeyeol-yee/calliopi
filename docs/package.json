@@ -4,14 +4,15 @@
   "type": "module",
   "description": "Calliopi documentation site (VitePress). Not a Pi package.",
   "scripts": {
-    "dev": "vitepress dev",
-    "build": "vitepress build && node scripts/check-links.ts",
+    "dev": "node scripts/gen-reference.ts && vitepress dev",
+    "build": "node scripts/gen-reference.ts && vitepress build && node scripts/check-links.ts",
     "preview": "vitepress preview",
     "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "@calliopi/core": "*",
     "@shikijs/vitepress-twoslash": "^2.5.0",
+    "typescript": "^5.9",
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.15.0"
   },

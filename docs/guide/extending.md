@@ -17,7 +17,7 @@ for (const s of statuses) {
 }
 ```
 
-`auth`는 `'ok' | 'unconfirmed' | 'missing' | 'timeout'` 중 하나입니다. 자세한 판정 기준은 [core 패키지의 CLI 로그인 상태](/packages/core#cli-로그인-상태)에 있습니다.
+`auth`는 `'ok' | 'unconfirmed' | 'missing' | 'timeout'` 중 하나입니다. 자세한 판정 기준은 [core 패키지의 CLI 로그인 상태](../packages/core.md#cli-로그인-상태)에 있습니다. 공개된 함수와 타입 전체는 [API: @calliopi/core](../reference/api/core.md)에 있습니다.
 
 ## 구독 사용량 읽기
 
@@ -57,4 +57,4 @@ const picked = await runWorkflow(pick, { run, directory: '/tmp/my-flow' });
 //    ^?
 ```
 
-실제 사용 예는 `calliopi-workflows`의 `/cl-edit`(파일 → Vim)와 `/cl-log`(커밋 → 파일 → pager)입니다. 단계 동작의 자세한 규칙은 [core 패키지의 워크플로우](/packages/core#워크플로우)에 있습니다.
+실제 사용 예는 `calliopi-workflows`의 `/cl-edit`(파일 → Vim)와 `/cl-log`(커밋 → 파일 → pager)입니다. 단계 동작의 자세한 규칙은 [core 패키지의 워크플로우](../packages/core.md#워크플로우)에 있습니다. 확장 자체를 만드는 방법(\`registerCommand\`, \`registerTool\`)은 [Pi 문서의 Extensions](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)에 있습니다.

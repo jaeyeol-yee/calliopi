@@ -8,10 +8,10 @@ hero:
   actions:
     - theme: brand
       text: 시작하기
-      link: /guide/getting-started
+      link: /start/quickstart
     - theme: alt
       text: Calliopi란
-      link: /guide/what-is
+      link: /start/what-is
     - theme: alt
       text: GitHub
       link: https://github.com/jaeyeol-yee/calliopi

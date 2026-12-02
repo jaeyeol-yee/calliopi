@@ -1,9 +1,10 @@
 // Calliopi documentation site. Korean first; the pages live in docs/, internal records in notes/ stay out.
 // Package READMEs and other repository documents are mirrored as pages (see site-map.ts).
+import path from 'node:path';
 import { defineConfig, type DefaultTheme } from 'vitepress';
 import { transformerTwoslash } from '@shikijs/vitepress-twoslash';
 import llmstxt from 'vitepress-plugin-llms';
-import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, githubSlug, pageSource, resolveLink } from './site-map.ts';
+import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, ROOT, expandIncludes, githubSlug, pageFile, pageSource, resolveLink } from './site-map.ts';
 
 type Env = { relativePath?: string };
 
@@ -72,9 +73,9 @@ export default defineConfig({
     anchor: { slugify: githubSlug },
     headers: { slugify: githubSlug },
     config(md) {
-      // Links and images are written relative to the file they are in: a mirrored README keeps its own
-      // links, which point at the site page when the site shows the target and at GitHub otherwise.
-      const from = (env: Env) => (env.relativePath ? pageSource(env.relativePath) : undefined);
+      // Links and images are relative to the page file: included README text was re-based to it
+      // (site-map.ts expandIncludes). They point at the site page when the site shows the target, at GitHub otherwise.
+      const from = (env: Env) => (env.relativePath ? pageFile(env.relativePath) : undefined);
       const renderLink = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
       md.renderer.rules.link_open = (tokens, idx, options, env: Env, self) => {
         const token = tokens[idx]!;
@@ -100,9 +101,19 @@ export default defineConfig({
   },
 
   vite: {
+    // Includes are expanded before VitePress reads a page, with links re-based (site-map.ts).
+    plugins: [{
+      name: 'calliopi-includes',
+      enforce: 'pre',
+      transform(code: string, id: string) {
+        if (!id.endsWith('.md') || !code.includes('@include:')) return;
+        const file = path.relative(ROOT, id.split('?')[0]!).split(path.sep).join('/');
+        return expandIncludes(code, file);
+      },
+    },
     // llms.txt, llms-full.txt and a .md next to every page. The plugin adds the base path itself: give it the origin.
     // The English pages repeat part of the Korean ones: leave them out so nothing is in there twice.
-    plugins: [llmstxt({ domain: new URL(SITE_URL).origin, ignoreFiles: ['en/**'] })],
+    llmstxt({ domain: new URL(SITE_URL).origin, ignoreFiles: ['en/**'] })],
   },
 
   // Korean at the root; English at /en/ covers the overview and setup, and links to the Korean manuals.
@@ -116,7 +127,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/en/guide/what-is', activeMatch: '^/en/guide/' },
-          { text: 'Packages (Korean)', link: '/packages/calliopi-agents' },
+          { text: 'Reference (Korean)', link: '/reference/commands' },
         ],
         sidebar: [
           {
@@ -129,7 +140,8 @@ export default defineConfig({
           {
             text: 'In Korean',
             items: [
-              { text: 'Commands and tools', link: '/commands' },
+              { text: 'Commands', link: '/reference/commands' },
+              { text: 'Model tools', link: '/reference/tools' },
               { text: 'Using it from an extension', link: '/guide/extending' },
               { text: 'Contributing', link: '/dev/contributing' },
             ],
@@ -154,21 +166,58 @@ export default defineConfig({
     // Most pages exist in Korean only: switching the language goes to that language's home.
     i18nRouting: false,
     nav: [
-      { text: '가이드', link: '/guide/what-is', activeMatch: '^/(guide|commands)' },
-      { text: '패키지', link: '/packages/calliopi-agents', activeMatch: '^/packages/' },
+      { text: '시작하기', link: '/start/what-is', activeMatch: '^/start/' },
+      { text: '개념', link: '/concepts/architecture', activeMatch: '^/concepts/' },
+      { text: '가이드', link: '/guide/delegate', activeMatch: '^/guide/' },
+      { text: '레퍼런스', link: '/reference/commands', activeMatch: '^/(reference|packages)/' },
       { text: '개발', link: '/dev/contributing', activeMatch: '^/dev/' },
     ],
     sidebar: [
       {
         text: '시작하기',
         items: [
-          { text: 'Calliopi란', link: '/guide/what-is' },
-          { text: '설치와 검사', link: '/guide/getting-started' },
+          { text: 'Calliopi란', link: '/start/what-is' },
+          { text: '설치와 검사', link: '/start/install' },
+          { text: '빠른 시작', link: '/start/quickstart' },
+        ],
+      },
+      {
+        text: '개념',
+        items: [
+          { text: '패키지 구조', link: '/concepts/architecture' },
+          { text: '서브에이전트와 goal', link: '/concepts/subagents' },
+          { text: '세션 신호', link: '/concepts/session-signals' },
+          { text: '팬아웃의 상태와 레지스트리', link: '/concepts/fanout' },
+          { text: 'ask_user의 레이아웃 preview', link: '/concepts/ask-preview' },
+          { text: 'Pi와의 관계', link: '/concepts/pi' },
+        ],
+      },
+      {
+        text: '가이드',
+        items: [
+          { text: '서브에이전트에 일 맡기기', link: '/guide/delegate' },
+          { text: 'goal로 끝까지 맡기기', link: '/guide/goal' },
+          { text: 'Cursor Cloud로 팬아웃하기', link: '/guide/fanout' },
+          { text: '파일 편집과 기록 탐색', link: '/guide/edit-and-log' },
+          { text: '옆 pane에서 명령 실행', link: '/guide/run' },
+          { text: '사용자에게 묻기', link: '/guide/ask' },
+          { text: '플러그인 만들고 설치하기', link: '/guide/plugins' },
+          { text: '사용량과 상태 보기', link: '/guide/status' },
           { text: '확장에서 쓰기', link: '/guide/extending' },
         ],
       },
-      { text: '명령', items: [{ text: '명령과 도구 목록', link: '/commands' }] },
-      { text: '패키지', items: mirrorItems(PACKAGE_MIRRORS) },
+      {
+        text: '레퍼런스',
+        items: [
+          { text: '명령', link: '/reference/commands' },
+          { text: '모델 도구', link: '/reference/tools' },
+          { text: 'CLI', link: '/reference/cli' },
+          { text: '설정 파일과 환경 변수', link: '/reference/config' },
+          { text: 'API: @calliopi/core', link: '/reference/api/core' },
+          { text: 'API: @calliopi/ui', link: '/reference/api/ui' },
+          { text: '패키지 README', collapsed: true, items: mirrorItems(PACKAGE_MIRRORS) },
+        ],
+      },
       {
         text: '개발',
         items: [...mirrorItems(DEV_MIRRORS), { text: 'Claude Code 클라우드 환경', link: '/dev/cloud' }],

@@ -25,19 +25,7 @@ Calliopi는 [Pi](https://github.com/earendil-works/pi) 위에 얹는 모듈형 �
 
 패키지는 자기보다 낮은 계층만 가져다 씁니다. `app`은 `ui`와 `core`를, `ui`는 `core`를 씁니다. `core`는 다른 패키지를 쓰지 않습니다.
 
-## 패키지 연결 구조
+## 더 읽을 것
 
-Pi는 루트 `package.json`의 `pi` manifest에 적힌 리소스 경로를 읽습니다. 하위 패키지의 `pi` 선언을 재귀로 찾지 않으므로, 전체 하네스를 쓸 때는 루트만 등록하면 됩니다.
-
-```text
-Pi settings의 packages 항목
-          │ 로컬 경로 등록
-          ▼
-calliopi/package.json 의 pi manifest
-          ├── packages/core/extensions
-          ├── packages/context/{extensions,skills,prompts}
-          ├── packages/ui/{extensions,themes}
-          ├── packages/calliopi-fanout/extensions
-          ├── packages/calliopi-workflows/extensions
-          └── packages/calliopi-agents/extensions
-```
+- 패키지가 어떻게 연결되고 어떤 규칙으로 서로를 가져다 쓰는지: [패키지 구조](../concepts/architecture.md)
+- Pi가 맡는 부분과 Calliopi가 더하는 부분: [Pi와의 관계](../concepts/pi.md)

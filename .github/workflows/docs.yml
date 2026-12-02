@@ -18,6 +18,8 @@ on:
       # ts twoslash samples compile against the packages' sources, and their hover text is the
       # sources' doc comments: a change there can break a sample or change what the site shows.
       - "packages/*/lib/**"
+      # The command and tool reference is generated from what the extensions register.
+      - "packages/*/extensions/**"
       - "packages/*/package.json"
       - "package.json"
       - "package-lock.json"
@@ -31,6 +33,8 @@ on:
       - "demo/README.md"
       - "packages/*/README.md"
       - "packages/*/lib/**"
+      # The command and tool reference is generated from what the extensions register.
+      - "packages/*/extensions/**"
       - "packages/*/package.json"
       - "package.json"
       - "package-lock.json"

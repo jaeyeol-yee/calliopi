@@ -2,6 +2,7 @@
 
 패키지 디렉터리와 이름은 `cloud-fanout`에서 `calliopi-fanout`으로 변경했습니다. 기존 작업·세션과의 호환성을 위해 `.cursor-fanout` 저장 경로, `CURSOR_FANOUT_*` 환경변수, `cloud-fanout*` 세션 식별자는 유지합니다. 사용자 명령과 CLI는 `/cl-fanout`, `calliopi-fanout`입니다.
 
+<!-- #region dedicated -->
 ## 전담 세션과 선택형 현황
 
 상태 모델과 floating 목록의 구현 기준은 [상태 추적 API 검토](docs/status-tracking.md)를 참고하세요. 실행 완료와 PR 병합은 별개의 상태입니다.
@@ -77,7 +78,9 @@ packages/calliopi-fanout/
 ├── examples/fanout.example.json
 └── test/                  목 Cursor API + node:test (네트워크·과금 없음)
 ```
+<!-- #endregion dedicated -->
 
+<!-- #region auth -->
 ## 인증
 
 트래커는 `CURSOR_API_KEY` → `~/.cursor/sdk/auth.json` 순서로 키를 찾습니다. 둘 다 없으면 SDK 브라우저 로그인으로 만들 수 있습니다.
@@ -91,7 +94,9 @@ node $F/bin/tracker.ts whoami             # GET /v1/me — 과금 없는 인증 
 `launch --yes`도 TTY에서는 같은 login을 먼저 await합니다. 데몬·pane·rex 액션처럼 비대화형인 곳에서는 브라우저를 띄우지 않고 exit 4로 끝납니다. 로그인 키는 `auth.json`에 저장되므로, env를 물려받지 못하는 pane과 rex 서버 액션에서도 그대로 동작합니다. 만료는 SDK의 `apiKeyExpiresAtMs` 필드로 확인합니다.
 
 로그인은 인증을 해결할 뿐이고, 생성 승인과는 별개입니다. `--yes` 게이트는 그대로 유지됩니다.
+<!-- #endregion auth -->
 
+<!-- #region pi-integration -->
 ## Pi 통합 (네이티브)
 
 calliopi 루트 manifest에 `./packages/calliopi-fanout/extensions`가 등록되어 있어 Pi가 자동으로 불러옵니다. 반영하려면 `/reload`를 실행합니다.
@@ -106,7 +111,9 @@ calliopi 루트 manifest에 `./packages/calliopi-fanout/extensions`가 등록되
 | 도구 | `calliopi_fanout_launch`, `calliopi_fanout_status`, `calliopi_fanout_report`, `calliopi_fanout_diff`, `calliopi_fanout_followup` | 모델이 호출합니다. 생성과 후속 지시는 UI 승인이 필요하고, 비대화형 모드에서는 거부합니다 |
 | 화면 | 우측 상단 비포커스 floating 목록 · 메타데이터 표/Markdown 상세 · 완료 알림 | 렌더·스크롤은 레지스트리만 읽습니다. GitHub 자동/상세 갱신은 공유 예산을 사용하는 별도 경로입니다 |
 | 컨텍스트 | 배치가 모두 끝나면 리포트를 `deliverAs: "nextTurn"`로 넣습니다 | 실행 중인 대화를 끊지 않고, 다음 턴에 모델이 결과를 봅니다 |
+<!-- #endregion pi-integration -->
 
+<!-- #region automation -->
 ## Automation 경로 (생성)
 
 이 계정에서는 사용자 API 키로 하는 REST 생성이 막혀 있어서(아래 한계 참조) Cursor Automations를 사용합니다.
@@ -132,7 +139,9 @@ node bin/tracker.ts launch --spec spec.json --yes
 - 레포와 모델은 automation마다 고정입니다. 답변 첫머리의 `<calliopi_result>` 블록으로 fanout_key와 에이전트 ID를 대조합니다. 요약에서는 이 블록을 숨기고 일치 여부만 표시합니다.
 - 웹훅에는 클라이언트 ID가 없어서, 응답을 잃으면 `post_ambiguous`로 남기고 **재전송하지 않습니다**(중복 생성 방지).
 - automation 에이전트는 `/usage` 토큰이 0으로 나와 리포트 토큰 합계에서 빠집니다. 공개 `GET /v1/agents` 목록에도 나오지 않습니다(앱에서는 Agents Window의 Automations 소스 필터를 켜면 보입니다).
+<!-- #endregion automation -->
 
+<!-- #region usage -->
 ## 사용 (rex pane 기준)
 
 아래는 모두 rex 터미널(`REX_SESSION`/`REX_BLOCK`이 설정된 곳)에서 실행합니다. Pi 안에서는 앞에 `!`를 붙입니다. 생성은 즉시 반환되므로 Pi 세션을 막지 않습니다. `/cursor-runtime cloud`처럼 `run.wait()`로 블로킹하지 않습니다.
@@ -193,6 +202,7 @@ node $F/bin/tracker.ts cancel readme --yes ; node $F/bin/tracker.ts archive read
 node $F/bin/tracker.ts stream readme                                          # SSE 실시간 (opt-in)
 ```
 
+<!-- #region spec -->
 ### spec 형식
 
 작업은 **summary / instruction / output**으로 나눠서 씁니다. 에이전트 run의 제목과 결과는 결국 에이전트가 요구사항을 어떻게 받아들였는지를 보여 주므로, 목표·지시·산출물을 분리해서 전달합니다.
@@ -220,7 +230,9 @@ node $F/bin/tracker.ts stream readme                                          # 
 - 리포트와 follow 화면은 **planned(summary) / agent understood(UNDERSTOOD) / expected output**을 나란히 보여 줍니다. 그래서 이해가 어긋난 작업을 바로 찾을 수 있습니다. 상관관계 확인용 줄은 요약에서 숨깁니다.
 - `UpdateAutomation`은 버전이나 precondition이 없는 전체 교체(마지막 쓰기 우선)입니다. 그래서 쓰는 쪽은 둘뿐입니다. **launch**는 배타 잠금 아래서 프롬프트만 바꾸고, **`automation apply --yes`**는 repo·모델·대기용 프롬프트를 바꿉니다. apply는 launch가 진행 중이거나 서버 설정이 바뀐 상태면 거부합니다.
 - 설정 지문(fingerprint, `v2:`)은 repo·모델·트리거·effort만 다룹니다. 프롬프트는 launch가 관리하므로 빠집니다. launch는 지문이 어긋나면 실행하지 않습니다. 예전 지문(프롬프트 포함)은 한 번 대조한 뒤 `v2:`로 갱신합니다.
+<!-- #endregion spec -->
 
+<!-- #region review -->
 ### PR 리뷰와 머지 (A/B 하이브리드)
 
 코드를 바꾸는 작업은 **에이전트가 PR까지 엽니다**(계획 지침과 Automation 규칙의 기본값). 리뷰는 PR에서, 수정은 Cursor에게, 머지는 Pi에서 승인합니다.
@@ -236,7 +248,10 @@ node $F/bin/tracker.ts stream readme                                          # 
 - 초안·실패/대기 중인 체크·변경 요청·GitHub가 아직 계산 중인 상태도 머지를 막습니다. CLI는 `--force`로 넘길 수 있지만 Pi 명령은 넘기지 않습니다.
 - CLI: `tracker pr AGENT`, `tracker merge AGENT [--sha HEAD] --yes`, `tracker fix AGENT (--prompt TEXT | --rebase) --yes`. 모두 사용자의 `gh` 인증을 씁니다.
 - `@cursor` 댓글에 반응하려면 그 저장소에 Cursor GitHub 연동이 설치되어 있어야 합니다.
+<!-- #endregion review -->
+<!-- #endregion usage -->
 
+<!-- #region diagrams -->
 ## 다이어그램
 
 ### 1. 상태 전이 (REST `Run.status` 7값만 사용)
@@ -306,7 +321,9 @@ fanout.sh launch --yes                                    rex server
                   └─ 모두 terminal → tracker report → report pane (stop_when_done이면 rex.stop(0))
                 rex.on("block_closed") → tracker pane --clear (pane↔agent 매핑 정리)
 ```
+<!-- #endregion diagrams -->
 
+<!-- #region registry -->
 ## 레지스트리 (source of truth)
 
 레지스트리 파일은 `$CURSOR_FANOUT_DIR/registry.json`(0600, 디렉터리 0700)입니다. 에이전트 레코드는 다음 필드를 가집니다.
@@ -324,7 +341,9 @@ fanout.sh launch --yes                                    rex server
 `meta.panes`에는 watch·dashboard·events·report 역할 pane이, `meta.events`에는 최근 전이가 들어갑니다.
 
 Pi 저널(`~/.pi/agent/sessions/**/.cursor-cloud-lifecycle-*.journal`)은 `import-pi`로만 읽습니다. `bc-…`/`run-…` ID를 패턴으로 뽑아 `imported`로 등록하고, 그 밖의 내용은 복사하지 않습니다.
+<!-- #endregion registry -->
 
+<!-- #region verified -->
 ## 검증한 것
 
 - `npm test`(39개 통과, automation 웹훅 경로 포함)와 `npm run typecheck`. 목 Cursor API(`test/mock-cursor.ts`)로 아래 항목을 확인했습니다.
@@ -354,7 +373,9 @@ Pi 저널(`~/.pi/agent/sessions/**/.cursor-cloud-lifecycle-*.journal`)은 `impor
   - 응답 형태가 스펙과 일치합니다: AgentSummary·Run·usage. `/usage`는 이 계정에서 활성화돼 있습니다.
   - 기존 FINISHED 에이전트 2개를 `add` → `tick` 하자 summary·PR·토큰이 모두 수집됐고, 상태 파일에 키가 없었습니다.
   - 생성(POST) 2건(no-repo, `composer-2.5`)은 계정 잔액 문제로 `usage_limit_exceeded` 거부. 생성 성공 경로는 아직 실API로 검증하지 못했습니다.
+<!-- #endregion verified -->
 
+<!-- #region limits -->
 ## 한계와 미확정 사항
 
 ### 확정된 제약 (설계에 반영)
@@ -399,3 +420,4 @@ Pi 저널(`~/.pi/agent/sessions/**/.cursor-cloud-lifecycle-*.journal`)은 `impor
 
 - `DELETE /v1/agents/{id}`(영구 삭제): 되돌릴 수 없어 넣지 않았습니다. `archive`만 지원합니다.
 - 실패 시 자동 재시도(새 run 생성): 유료이므로 `followup --yes`로 사람이 결정하게 했습니다.
+<!-- #endregion limits -->

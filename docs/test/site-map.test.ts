@@ -31,7 +31,7 @@ test('links resolve against the file they are written in', () => {
   assert.equal(resolveLink('../../README.md#요구-사항', 'docs/guide/getting-started.md'), `${REPO}/blob/main/README.md#요구-사항`);
   assert.equal(resolveLink('../cloud.md', 'docs/guide/what-is.md'), '/dev/cloud');
   // Images point at the raw file, even when the site shows a page for the path.
-  assert.equal(resolveLink('../../assets/scenarios/cl-run.gif', 'packages/calliopi-workflows/README.md', true), `${REPO}/raw/main/assets/scenarios/cl-run.gif`);
+  assert.equal(resolveLink('../../assets/scenarios/cl-run.gif', 'packages/calliopi-workflows/README.md', true), '/scenarios/cl-run.gif');
   assert.equal(resolveLink('a b.png', 'docs/x.md', true), `${REPO}/raw/main/docs/a%20b.png`);
 });
 
@@ -64,4 +64,61 @@ test('built-site link check: pages and anchors; base path; external links skippe
   ]);
   const based = new Map([['/', '<a href="/calliopi/guide#x">a</a><a href="/guide">b</a>'], ['/guide', '<h2 id="x"></h2>']]);
   assert.deepEqual(checkPages(based, '/calliopi/').map((p) => p.href), ['/guide'], 'a link outside the base path is broken');
+});
+
+test('regions: the lines between the markers; nested markers dropped; a missing region is undefined', async () => {
+  const { region } = await import('#vitepress/site-map.ts');
+  const text = ['intro', '<!-- #region run -->', '## Run', '<!-- #region inner -->', 'x', '<!-- #endregion inner -->', '<!-- #endregion run -->', 'after'].join('\n');
+  assert.equal(region(text, 'run'), '## Run\nx');
+  assert.equal(region(text, 'inner'), 'x');
+  assert.equal(region(text, 'gone'), undefined);
+  assert.equal(region('<!-- #region open -->\nno end', 'open'), undefined);
+});
+
+test('included text: links re-based from the README to the page; code left alone; bare anchors go to the README', async () => {
+  const { rebaseLinks } = await import('#vitepress/site-map.ts');
+  const md = [
+    'See [core](../core/README.md#구독-사용량) and ![demo](../../assets/scenarios/cl-run.gif "demo").',
+    '[same file](#마우스-휠) and [web](https://x.dev/a) and `[not](a link)`',
+    '```md', '[in code](../core/README.md)', '```',
+  ].join('\n');
+  const out = rebaseLinks(md, 'packages/ui/README.md', 'docs/guide/status.md', false);
+  assert.deepEqual(out.split('\n'), [
+    'See [core](../../packages/core/README.md#구독-사용량) and ![demo](../../assets/scenarios/cl-run.gif "demo").',
+    '[same file](../../packages/ui/README.md#마우스-휠) and [web](https://x.dev/a) and `[not](a link)`',
+    '```md', '[in code](../core/README.md)', '```',
+  ]);
+  assert.match(rebaseLinks('[a](#x)', 'packages/ui/README.md', 'docs/packages/ui.md'), /\]\(#x\)/, 'a whole README keeps its own anchors');
+});
+
+test('expandIncludes: whole files and regions, nested, with errors for a missing file, region or a cycle', async () => {
+  const { expandIncludes } = await import('#vitepress/site-map.ts');
+  const page = expandIncludes('# Run\n<!--@include: ../../packages/calliopi-workflows/README.md#run-->', 'docs/guide/run.md');
+  assert.match(page, /^# Run\n## \/cl-run, \/cl-jobs/);
+  assert.match(page, /!\[[^\]]*\]\(\.\.\/\.\.\/assets\/scenarios\/cl-run\.gif\)/, 'the GIF path is relative to the page');
+  assert.doesNotMatch(page, /#region|#endregion/);
+  assert.throws(() => expandIncludes('<!--@include: ../../packages/ui/README.md#nope-->', 'docs/guide/x.md'), /region "nope" not found/);
+  assert.throws(() => expandIncludes('<!--@include: ../../nope.md-->', 'docs/guide/x.md'), /include not found/);
+  assert.throws(() => expandIncludes('<!--@include: ./x.md-->', 'docs/guide/x.md'), /include cycle/);
+  const example = '```md\n<!--@include: ../../nope.md-->\n```';
+  assert.equal(expandIncludes(example, 'docs/guide/x.md'), example, 'an include in fenced code is an example, left as is');
+});
+
+test('demo GIFs are served by the site; other images stay on GitHub', () => {
+  assert.equal(resolveLink('../../assets/scenarios/cl-run.gif', 'docs/guide/run.md', true), '/scenarios/cl-run.gif');
+  assert.equal(resolveLink('../../assets/logo.png', 'docs/guide/run.md', true), `${REPO}/raw/main/assets/logo.png`);
+});
+
+test('every region a page includes exists (so a renamed region fails here, not only in the build)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { DOCS, ROOT, expandIncludes } = await import('#vitepress/site-map.ts');
+  const pages = (fs.readdirSync(DOCS, { recursive: true }) as string[]).filter((f) => f.endsWith('.md') && f !== 'README.md' && !f.startsWith('.vitepress') && !f.startsWith('node_modules'));
+  let includes = 0;
+  for (const page of pages) {
+    const text = fs.readFileSync(path.join(DOCS, page), 'utf8');
+    includes += (text.match(/@include:/g) ?? []).length;
+    expandIncludes(text, path.relative(ROOT, path.join(DOCS, page)).split(path.sep).join('/'));
+  }
+  assert.ok(includes > 30, `pages include README text (${includes})`);
 });
