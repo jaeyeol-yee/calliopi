@@ -15,6 +15,11 @@ on:
       - "bench/README.md"
       - "demo/README.md"
       - "packages/*/README.md"
+      # ts twoslash samples compile against the packages' sources, and their hover text is the
+      # sources' doc comments: a change there can break a sample or change what the site shows.
+      - "packages/*/lib/**"
+      - "packages/*/package.json"
+      - "package.json"
       - "package-lock.json"
       - ".github/workflows/docs.yml"
   pull_request:
@@ -25,6 +30,8 @@ on:
       - "bench/README.md"
       - "demo/README.md"
       - "packages/*/README.md"
+      - "packages/*/lib/**"
+      - "packages/*/package.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/docs.yml"
