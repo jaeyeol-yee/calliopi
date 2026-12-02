@@ -80,7 +80,7 @@ goal을 만들 때, 닫을 때, 서브에이전트를 띄울 때 오래된 기�
 
 ## 세션 smell (`npm run signals`)
 
-최상위 Pi 세션이 잘못 흘러간 흔적을 세션 파일에서 결정적 규칙으로 셉니다. 세기만 합니다: 모델에게 알리지 않고, 알림도 없습니다. 감지기는 세션 entry를 받는 순수 함수(`@calliopi/core/smells`)이고 리포트를 실행할 때 계산하므로, 감지기가 생기기 전에 기록된 세션도 읽습니다. 배경과 선례는 [docs/research/session-smell-triggers.md](../../docs/research/session-smell-triggers.md)에 있습니다.
+최상위 Pi 세션이 잘못 흘러간 흔적을 세션 파일에서 결정적 규칙으로 셉니다. 세기만 합니다: 모델에게 알리지 않고, 알림도 없습니다. 감지기는 세션 entry를 받는 순수 함수(`@calliopi/core/smells`)이고 리포트를 실행할 때 계산하므로, 감지기가 생기기 전에 기록된 세션도 읽습니다. 배경과 선례는 [notes/research/session-smell-triggers.md](../../notes/research/session-smell-triggers.md)에 있습니다.
 
 | smell | 규칙 (run = 사용자 메시지 사이에 에이전트가 한 일) | 잠정 임계치 |
 |---|---|---|

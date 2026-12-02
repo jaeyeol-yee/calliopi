@@ -64,7 +64,7 @@ export function excerpt(entries: SessionEntry[], smells: Smell[]): { text: strin
   return { text: blocks.join('\n\n'), points };
 }
 
-/** The instructions the reviewing model gets, before the excerpts. Text a model reads: see docs/model-guidance-history.md. */
+/** The instructions the reviewing model gets, before the excerpts. Text a model reads: see notes/model-guidance-history.md. */
 export const DEBRIEF_INSTRUCTIONS = `You are reviewing parts of a finished coding-agent session. Deterministic detectors flagged the points below. A flag is not proof of a problem: decide from the excerpt whether something actually went wrong at each point.
 
 For each flagged point write:

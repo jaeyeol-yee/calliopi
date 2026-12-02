@@ -6,11 +6,11 @@
 
 `bench/`는 Calliopi(Pi 하네스 확장 모음)의 모델 벤치마크입니다. 같은 과제를 실행 조건(모델 × effort × 하네스 버전)별로 반복해 돌리고, 결정적인 정답 검사(oracle)로 판정합니다. 결과는 세 곳에 쓰입니다.
 
-- 모델별 경향과 버전 회귀를 `docs/model-guidance-history.md`에 근거로 남깁니다.
+- 모델별 경향과 버전 회귀를 `notes/model-guidance-history.md`에 근거로 남깁니다.
 - 과제 종류별 임계점(목표 성공률에 닿는 가장 싼 모델 × effort)을 찾아 비용 최적화 하네스의 근거로 씁니다.
 - 하네스 버전 사이의 차이(`harnessRef`)를 재서 프롬프트·역할 변경 PR의 Evidence로 씁니다.
 
-먼저 읽을 것: `bench/README.md`, `bench/lib/task.ts`(과제 형식과 oracle), `bench/lib/report.ts`, `bench/tasks/*/*/task.yaml`, `bench/test/bench.test.ts`(과제마다 no-op은 실패, 기준 답은 통과), `docs/research/agent-self-improvement-evidence.md`(근거 기준).
+먼저 읽을 것: `bench/README.md`, `bench/lib/task.ts`(과제 형식과 oracle), `bench/lib/report.ts`, `bench/tasks/*/*/task.yaml`, `bench/test/bench.test.ts`(과제마다 no-op은 실패, 기준 답은 통과), `notes/research/agent-self-improvement-evidence.md`(근거 기준).
 
 ## 2. 지금의 채점과 문제
 
@@ -49,7 +49,7 @@
 6. **기존 기록을 다시 채점합니다.** 2026-11-27 기록 아카이브(5절)를 풀어 새 채점으로 다시 매기는 스크립트(`bench/rescore.ts` 등)를 만듭니다. 모델을 호출하지 않습니다. 결과로 다음을 냅니다.
    - 스펙별 기존 판정과 새 판정의 비교표(차원별)
    - 판정이 바뀐 실행 목록(경로와 이유)
-   - S1·S2 중간 결론(`docs/model-guidance-history.md`, PR #24 코멘트) 중 바뀌는 것
+   - S1·S2 중간 결론(`notes/model-guidance-history.md`, PR #24 코멘트) 중 바뀌는 것
 7. **문서를 고칩니다.** `bench/README.md`의 채점 설명을 새 방식으로 바꿉니다.
 
 ## 5. 기존 기록

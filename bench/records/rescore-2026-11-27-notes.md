@@ -82,7 +82,7 @@ review/spot-bug) stay: all a right diagnosis with line 5 cited for 6. Two sol ru
 multi-file/rename-option now fail coverage (the reviewer-only answers above), so sol's multi-file
 is 4 of 6 where it was 6 of 6; the code in both passes every test, hidden ones included.
 
-`docs/model-guidance-history.md`, the delegation measurement (`pr-delegation`): "passes terra 10 → 11
+`notes/model-guidance-history.md`, the delegation measurement (`pr-delegation`): "passes terra 10 → 11
 of 12" becomes 11 → 12 of 12 under strict pass (both changed runs are terra's review/duration with one
 extra finding; terra's remaining failure before the change is a mis-cited line). sol, astra and the
 opus control stay at 12 → 12. The entry's direction and its cost and subagent numbers are unchanged.

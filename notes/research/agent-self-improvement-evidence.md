@@ -36,7 +36,7 @@
 
 - 벤치 점수로 자동 RSI를 돌리지 않는다. 판정은 사람과 고정된 평가기가 한다.
 - 자동으로 측정하는 것은 결정적 지표다. `requests.jsonl`의 system·tools 해시에서 prefix 재작성을 세고, 캐시 적중, 토큰·턴, `classifyEnd` 실패 유형을 본다.
-- 모델별 특성과 부정 결과를 `docs/model-guidance-history.md`에 남긴다.
+- 모델별 특성과 부정 결과를 `notes/model-guidance-history.md`에 남긴다.
 - reviewer 같은 판정 역할은 문구를 다듬지 않는다. 이 저장소에서 채택되거나 기각된 판정 예시를 few-shot으로 쌓는다.
 - PR은 유형별 템플릿(`.github/PULL_REQUEST_TEMPLATE/`의 prompt, model, tool, feat, fix, refactor, chore)으로 유형에 맞는 근거를 낸다. eval이 필요한 것은 prompt 유형뿐이다. 기존 PR #1–#16에서 이 유형은 기능 PR 안에 섞여 들어왔고(#11, #12, #13, #15) 근거가 남지 않았다. 그래서 prompt·model·tool은 다른 변경과 섞지 않고 PR을 나눈다.
 
@@ -54,7 +54,7 @@
 
 ## 부록: 출처
 
-- 하네스: anomalyco/opencode PR #53166, #66076, #65683; choco-pi https://github.com/Nebu1eto/choco-pi (`docs/model-guidance-history.md`, `tools/prefix-eval`); Aider https://aider.chat/HISTORY.html; OpenHands PR #3985; cline/cline PR #12482
+- 하네스: anomalyco/opencode PR #53166, #66076, #65683; choco-pi https://github.com/Nebu1eto/choco-pi (`notes/model-guidance-history.md`, `tools/prefix-eval`); Aider https://aider.chat/HISTORY.html; OpenHands PR #3985; cline/cline PR #12482
 - 스킬·방법론: obra/superpowers 커밋 256b42f4, 40e86658; bmad-code-org/BMAD-METHOD PR #2675, #2524; anthropics/skills `skill-creator`; https://agentskills.io/skill-creation/optimizing-descriptions; ruvnet/ruflo `docs/reviews/intelligence-system-audit-2026-05-29.md`
 - 엔지니어링 글: https://www.anthropic.com/research/writing-tools-for-agents, https://www.anthropic.com/research/claude-think-tool, https://www.anthropic.com/research/infrastructure-noise, https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/, https://cursor.com/blog/semsearch, https://cursor.com/blog/codex-model-harness, https://cursor.com/blog/cursorbench, https://www.augmentcode.com/blog/1-open-source-agent-on-swe-bench-verified-by-combining-claude-3-7-and-o1
 - 연구: SWE-agent https://arxiv.org/abs/2405.15793, ADAS https://arxiv.org/abs/2408.08435, SICA https://arxiv.org/abs/2504.15228, DGM https://arxiv.org/abs/2505.22954, HGM https://arxiv.org/abs/2510.21614, Live-SWE-agent https://arxiv.org/abs/2511.13646, Meta-Harness https://arxiv.org/abs/2603.28052, HAL https://arxiv.org/abs/2510.11977, GEPA https://github.com/gepa-ai/gepa
