@@ -125,7 +125,7 @@ export function toolsPage(registered: readonly Registered[]): string {
       // The description is what the model reads: quoted as is (English, for the model).
       ...t.description.trim().split('\n').map((l) => `> ${prose(l)}`.trimEnd()),
       '',
-      ...(rows.length ? ['| 인자 | 형식 | | 설명 |', '|---|---|---|---|', ...rows, ''] : ['인자 없음.', '']),
+      ...(rows.length ? ['| 인자 | 형식 | 필수 여부 | 설명 |', '|---|---|---|---|', ...rows, ''] : ['인자 없음.', '']),
     ];
   });
   return [
