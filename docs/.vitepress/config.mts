@@ -1,6 +1,7 @@
 // Calliopi documentation site. Korean first; the pages live in docs/, internal records in notes/ stay out.
 // Package READMEs and other repository documents are mirrored as pages (see site-map.ts).
 import { defineConfig, type DefaultTheme } from 'vitepress';
+import { transformerTwoslash } from '@shikijs/vitepress-twoslash';
 import llmstxt from 'vitepress-plugin-llms';
 import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, githubSlug, pageSource, resolveLink } from './site-map.ts';
 
@@ -51,6 +52,23 @@ export default defineConfig({
   },
 
   markdown: {
+    // Code blocks marked `ts twoslash` are type-checked against the packages' own .ts sources (they
+    // run without a build step, so there is no dist to wait for); a type error fails the build.
+    codeTransformers: [
+      transformerTwoslash({
+        twoslashOptions: {
+          compilerOptions: {
+            module: 99, // ESNext
+            moduleResolution: 100, // Bundler
+            target: 99, // ESNext
+            allowImportingTsExtensions: true,
+            noEmit: true,
+            strict: true,
+            types: ['node'],
+          },
+        },
+      }),
+    ],
     anchor: { slugify: githubSlug },
     headers: { slugify: githubSlug },
     config(md) {
@@ -98,6 +116,7 @@ export default defineConfig({
         items: [
           { text: 'Calliopi란', link: '/guide/what-is' },
           { text: '설치와 검사', link: '/guide/getting-started' },
+          { text: '확장에서 쓰기', link: '/guide/extending' },
         ],
       },
       { text: '명령', items: [{ text: '명령과 도구 목록', link: '/commands' }] },

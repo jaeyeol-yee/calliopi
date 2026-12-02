@@ -10,6 +10,8 @@
     "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
+    "@calliopi/core": "*",
+    "@shikijs/vitepress-twoslash": "^2.5.0",
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.15.0"
   },
