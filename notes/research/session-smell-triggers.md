@@ -159,7 +159,7 @@
 
 저장소는 2026-11-27에 얕게 클론해 해당 파일을 읽었다. 논문은 초록만 읽었다. 회사 블로그의 수치는 그 회사의 자기 보고다.
 
-- choco-pi (`31525ad4`): `packages/choco-pi-hooks/README.md`의 "Skill checks", 커밋 `5c656cb`, `docs/model-guidance-history.md`의 2026-11-23·24 항목. https://github.com/Nebu1eto/choco-pi
+- choco-pi (`31525ad4`): `packages/choco-pi-hooks/README.md`의 "Skill checks", 커밋 `5c656cb`, `notes/model-guidance-history.md`의 2026-11-23·24 항목. https://github.com/Nebu1eto/choco-pi
 - Devin: https://docs.devin.ai/product-guides/session-insights, https://docs.devin.ai/product-guides/knowledge (Knowledge는 Skills로 옮겨 가는 중이라고 적혀 있다)
 - Claude Code: https://code.claude.com/docs/en/commands 의 `/insights`, `/fewer-permission-prompts` 항목
 - OmO, oh-my-openagent (`84dd72c7`): `docs/guide/overview.md`의 Kibitzer 절. 동작은 확인하지 않았다. https://github.com/code-yeongyu/oh-my-openagent

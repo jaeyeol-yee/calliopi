@@ -17,6 +17,7 @@ Calliopi의 가장 아래 계층입니다. 다른 패키지를 참조하지 않�
 | `@calliopi/core/debrief` | 세션 종료 후 분석의 프로세스 없는 부분: 걸린 지점의 발췌 `excerpt`, 모델에게 주는 지시문 `debriefPrompt`, 결과 기록 `readDebrief`·`listDebriefs`, `formatDebriefs` |
 | `@calliopi/core/web` | `web_fetch` 엔진: 주소 정책(`isPublicAddress`), URL 검사(`checkUrl`), 호스트 규칙(`decide`), `fetchPage`, HTML→텍스트(`htmlToText`), 페이징·캐시·비신뢰 포장(`readPage`) |
 
+<!-- #region pr-lookup -->
 ## PR 조회
 
 `lookupPulls({ cwd, run, parents })`는 현재 브랜치의 작업이 어느 PR에 들어 있는지 찾습니다. 브랜치 이름이 아니라 **커밋**으로 찾습니다. 같은 브랜치를 fork와 upstream에 함께 올렸거나, 다른 이름으로 push했거나, 머지 후 지운 경우에도 찾을 수 있습니다.
@@ -26,7 +27,9 @@ Calliopi의 가장 아래 계층입니다. 다른 패키지를 참조하지 않�
 - `gh api repos/{repo}/commits/{sha}/pulls` 결과 중 **head가 우리 커밋이거나 head 브랜치 이름이 우리 브랜치 이름인** PR만 남깁니다. main의 머지 커밋은 머지한 PR에 속하지만, 그렇다고 main이 그 PR의 브랜치는 아니기 때문입니다.
 - 상태: `open`, `draft`, `merged`(`merged_at` 있음), `closed`. 이 순서로, 같으면 최근 갱신 순으로 정렬합니다.
 - `git`·`gh`는 주입한 `Capture`로 실행합니다. 테스트는 가짜 `Capture`를 씁니다.
+<!-- #endregion pr-lookup -->
 
+<!-- #region workflow -->
 ## 워크플로우
 
 각 단계는 fzf 목록 하나입니다. 항목을 고르면 `onSelect`가 다음 중 하나를 돌려줍니다.
@@ -50,7 +53,9 @@ const picked = await runWorkflow(step, { run, directory, setFooter, cancelled })
 ```
 
 사용 예: `calliopi-workflows`의 `lib/editor-flow.ts`(파일 → Vim), `lib/git-log.ts`의 `browseLog`(커밋 → 파일 → pager).
+<!-- #endregion workflow -->
 
+<!-- #region multiplexer -->
 ## 터미널 멀티플렉서
 
 Pi는 자기 화면을 나눌 수 없어서(overlay는 대화 기록을 가립니다) 옆에 띄우는 화면은 멀티플렉서 pane에 엽니다. 멀티플렉서마다 strategy 하나가 `openSide`(오른쪽에 새 pane)와 `moveBeside`(있는 pane을 오른쪽으로)를 구현합니다.
@@ -66,7 +71,9 @@ Pi는 자기 화면을 나눌 수 없어서(overlay는 대화 기록을 가립�
 
 - herdr의 split은 명령을 받지 않고 사용자 셸을 띄웁니다. `pane run`은 그 셸에 한 줄을 입력하므로, 프로그램과 인자는 POSIX quoting한 임시 스크립트(실행되면 스스로 지움)에 쓰고 셸에는 ` exec sh '<스크립트>'`만 보냅니다. zsh·fish 등 셸 문법과 무관하고, 앞의 공백으로 셸 history에 남지 않습니다. herdr의 `--ratio`는 나뉘는 쪽 pane이 차지하는 비율이라 `1 − 비율`을 넘깁니다.
 - tmux의 `remain-on-exit`은 split 뒤에 설정하면 빨리 끝나는 프로그램과 경합하므로 쓰지 않습니다.
+<!-- #endregion multiplexer -->
 
+<!-- #region agent-records -->
 ## 서브에이전트 기록
 
 부모 Pi가 맡긴 일을 자식 Pi가 부모의 pseudo-terminal에서 하고 결과를 돌려줍니다. 부모, 자식, viewer는 서로 직접 통신하지 않고 **레지스트리의 같은 기록**을 봅니다: `<root>/<최상위 세션 id>/<agent id>/`(0700)에 `meta.json`(부모가 쓴 호출), `status.json`(자식의 진행), `result.json`(한 번만, 먼저 쓴 쪽이 남음), `inbox/NNNNNN.json`(부모 → 자식, 순번대로), `delivered.json`(자식이 받은 마지막 순번과 id), `requests.jsonl`(모델 요청), `session.jsonl`(자식의 Pi 세션).
@@ -78,7 +85,9 @@ Pi는 자기 화면을 나눌 수 없어서(overlay는 대화 기록을 가립�
 - **goal**(`goals.ts`): 세션의 열린 goal은 하나(`active` ↔ `paused` → `done` | `abandoned`, 닫힌 goal은 다시 열 수 없음). `goals/<id>.json`에 저장하고, 에이전트의 `meta.goal`이 링크입니다. `goalOverBudget`은 goal 자신과 링크된 에이전트의 토큰을 함께 셉니다.
 - **정리 계획**(`planPrune`): 끝난 에이전트의 `requests.jsonl`은 `requestsDays`, 디렉터리 전체는 `recordsDays`가 지나면 지웁니다. 기준은 goal이 닫힌 시각(goal이 없거나 사라졌으면 자기가 끝난 시각)이고, 실행 중이거나 열린 goal의 것은 건드리지 않습니다. `staleGoals`는 남은 에이전트가 없는 오래된 goal입니다.
 - **역할 카탈로그**: YAML 파싱은 호출자(Pi `parseFrontmatter`)가 하고, 여기서는 값을 역할로 정규화합니다. `when`/`not_when`은 `roleGuidelines`로 도구 이름을 명시한 system prompt 규칙이 됩니다.
+<!-- #endregion agent-records -->
 
+<!-- #region usage -->
 ## 구독 사용량
 
 provider마다 `UsageStrategy`(`fetch(env) → UsageSnapshot`)를 하나씩 둡니다([OpenUsage](https://github.com/robinebers/openusage)의 provider runtime을 참고). strategy는 이 컴퓨터에 이미 있는 로그인을 찾아 사용량 API를 읽고, gauge로 그릴 수 있는 `UsageMetric`(`used`, `limit`, `unit`, `resetsAt`, `periodMs`)으로 바꿉니다.
@@ -98,7 +107,9 @@ provider마다 `UsageStrategy`(`fetch(env) → UsageSnapshot`)를 하나씩 둡�
 ### CLI 로그인 상태
 
 `checkCli(id, env)`는 provider CLI가 PATH에 있는지 확인하고, `--version`과 그 CLI의 상태 명령을 동시에 실행합니다. 반환하는 `CliStatus.auth`는 `ok`, `unconfirmed`, `missing`, `timeout` 중 하나입니다. **로그인된 응답의 형태만** `ok`로 인정하고(`claudeLogin`, `codexLogin`, `cursorLogin`, `agyLogin`), 나머지는 `unconfirmed`로 분류하며 출력 첫 줄을 `output`에 담습니다. 이때 이메일과 토큰은 가립니다. 로그아웃된 응답과 형식만 바뀐 응답은 구분할 수 없으므로, 로그아웃됨으로 단정하지 않습니다. 응답은 stdout을 먼저 읽고, 거기서 찾지 못하면 stderr를 읽습니다(codex는 stderr로 답합니다). 명령별 판정 기준은 `lib/usage/status.ts` 상단 주석에 있습니다.
+<!-- #endregion usage -->
 
+<!-- #region web-fetch -->
 ## 기본 도구: web_fetch
 
 `extensions/web-fetch.ts`가 모든 Pi(자식 포함)에 `web_fetch({ url, offset?, limit? })`를 등록합니다. `read`의 URL판입니다. 요약하지 않고 원문 텍스트를 창 단위(기본 20,000자, 최대 100,000자)로 돌려주며, 머리말에 읽은 범위와 이어 읽을 `offset`을 적습니다.
@@ -113,3 +124,4 @@ provider마다 `UsageStrategy`(`fetch(env) → UsageSnapshot`)를 하나씩 둡�
   - 10분, 32개, 800만 자 한도의 LRU 캐시. `offset`으로 이어 읽으면 같은 텍스트를 봅니다.
 - 사용자 정책(선택): `<agentDir>/calliopi-web.json`에 `{ "allow": [], "deny": [], "ask": [] }`(호스트 패턴: `example.com`, `*.example.com`, `*`). deny가 우선, allow 목록이 있으면 일치해야 하고, ask는 세션마다 호스트당 한 번 묻습니다. 파일이 없으면 모든 공인 호스트를 묻지 않고 허용합니다(`read`가 파일마다 묻지 않는 것과 같음). 파일이 깨져 있으면 전부 막습니다.
 - `bash`의 `curl`은 막지 않습니다. 웹 내용만 읽힐 역할은 `bash` 없이 `web_fetch`를 주세요.
+<!-- #endregion web-fetch -->

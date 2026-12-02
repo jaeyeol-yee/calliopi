@@ -5,6 +5,7 @@ Pi floating terminal에서 fzf로 고르고 이어서 프로그램을 실행하�
 - fzf 선택·실행기 타입: `@calliopi/core`
 - floating terminal·키 입력: `@calliopi/ui`
 
+<!-- #region wheel -->
 ## 마우스 휠: Pi fullscreen 모드 전용
 
 > **floating terminal 안의 휠 스크롤은 Pi가 fullscreen 모드(`tuiMode: "fullscreen"`, 기본값)일 때만 동작합니다.**
@@ -23,7 +24,9 @@ Pi floating terminal에서 fzf로 고르고 이어서 프로그램을 실행하�
 이 제한은 Pi 안의 floating terminal에만 해당합니다. `/cl-preview`가 파일을 띄우는 옆 pane 뷰어는 멀티플렉서 pane에서 따로 도는 프로세스라, Pi 모드와 상관없이 휠로 스크롤됩니다.
 
 포인터가 창 밖에 있으면 휠은 뒤의 대화 기록을 스크롤합니다. 창을 다른 대화상자가 덮고 있을 때는 창으로 보내지 않습니다.
+<!-- #endregion wheel -->
 
+<!-- #region edit -->
 ## /cl-edit: 파일 picker + Vim
 
 Pi 안의 floating terminal에서 파일 하나를 선택하고 편집합니다. Rex나 외부 터미널 창을 사용하지 않습니다.
@@ -53,7 +56,9 @@ Pi 안의 floating terminal에서 파일 하나를 선택하고 편집합니다.
 - `.env*`, credential/secret 파일명, 개인 키·인증서 경로는 picker와 preview에서 제외합니다. **파일명 기반 방어이지 파일 내용의 비밀 탐지 기능은 아닙니다.** 프로젝트 밖의 경로나 symlink 대상도 제외합니다.
 - 다음 턴 메시지는 Pi의 `nextTurn` 큐를 사용합니다. 전송 전에 종료하거나 `/reload`할 경우까지 별도 복구를 보장하지 않습니다.
 - `/reload`·세션 교체·Pi 종료 시 PTY와 임시 파일을 정리합니다. Vim에서 저장하지 않은 내용의 복구는 보장하지 않습니다.
+<!-- #endregion edit -->
 
+<!-- #region log -->
 ## /cl-log: git 기록 탐색
 
 같은 floating terminal에서 커밋 → 변경 파일 → diff 순서로 탐색합니다. **보기 전용**이며 Pi 대화에 아무것도 전달하지 않습니다.
@@ -90,7 +95,9 @@ Pi 안의 floating terminal에서 파일 하나를 선택하고 편집합니다.
 - merge 커밋은 첫 번째 부모와, 최초 커밋은 빈 트리와 비교합니다. 이름 변경은 `이전 → 이후`로 표시합니다. 변경 파일이 없는 커밋은 선택해도 커밋 목록에 머묭니다.
 - pager는 이 명령 안에서만 고정합니다. 사용자의 `pager.diff` 설정을 바꾸지 않으며, diff가 짧아도 바로 닫히지 않고 `q`로 나갑니다.
 - 파일 경로는 문자 그대로 다룹니다(`GIT_LITERAL_PATHSPECS`). 항목은 번호로만 주고받아 공백·탭·줄바꿈이 있는 파일명도 안전하게 처리합니다.
+<!-- #endregion log -->
 
+<!-- #region run -->
 ## /cl-run, /cl-jobs: 옆 pane에서 명령 실행
 
 ![/cl-run과 /cl-jobs 데모](../../assets/scenarios/cl-run.gif)
@@ -130,6 +137,7 @@ ctrl+\ 또는 alt+k               가장 최근 작업에 Ctrl+C, 한 번 더: p
 | `/cl-run -s`, 화면 전달, pane으로 이동 | 없음 | 없음 | 확인 (3.4) |
 
 Rex·herdr의 옆 pane 실행은 `/cl-preview`와 같은 어댑터 연산을 쓰지만 이 명령으로 실행해 보지는 않았습니다.
+<!-- #endregion run -->
 
 ## 구조
 

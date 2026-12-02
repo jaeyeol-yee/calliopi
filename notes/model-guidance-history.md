@@ -23,7 +23,7 @@ Append a new entry at the end for every `prompt` or `model` PR (see `.github/PUL
 - Changed: none. Records the state at `50234d1`: the `scout` and `reviewer` roles (`packages/calliopi-agents/agents/*.md`), the subagent contract and its per-request reminder, the active-goal continuation, and the `web_fetch` and `subagent` tool descriptions.
 - Basis: user-decision. All of this text is model-neutral; none of it has per-model branches.
 - Sources read in full: none.
-- Measured: nothing. No eval exists yet; P0 in `docs/research/agent-self-improvement-evidence.md` adds a prefix-rewrite report from `requests.jsonl`.
+- Measured: nothing. No eval exists yet; P0 in `notes/research/agent-self-improvement-evidence.md` adds a prefix-rewrite report from `requests.jsonl`.
 - Not adopted: nothing.
 - Open risk / revisit when: a model ignores the contract or the goal reminder, over-delegates, or fails to call `finish`; or the first per-model rule is needed. At that point, move the rules the model reads into a separate guidance file and keep this file as history.
 
@@ -44,7 +44,7 @@ Append a new entry at the end for every `prompt` or `model` PR (see `.github/PUL
 - Applies to: all models (the reviewing model is the session's own unless `debrief.model` names another)
 - Changed: `packages/core/lib/debrief.ts` (`DEBRIEF_INSTRUCTIONS`), `packages/calliopi-agents/lib/debrief.ts` (`SYSTEM_PROMPT`). New text, read only by the Pi that reviews a finished session; no existing model-facing text changes, and the reviewed session's own prompt and cache are untouched.
 - Basis: user-decision (the owner asked for a background review at session end, in the same PR as the detectors). The wording is a guess: a fixed verdict and cause list so results can be counted, "a flag is not proof" and "cannot tell" against a reviewer agreeing with the detector, and no rewrites of prompts because proposals belong to the `improver` role and a person.
-- Sources read in full: none for the wording. Related reading is in `docs/research/session-smell-triggers.md` (Devin Session Insights and Factory Signals run a model over finished sessions; neither publishes its prompt).
+- Sources read in full: none for the wording. Related reading is in `notes/research/session-smell-triggers.md` (Devin Session Insights and Factory Signals run a model over finished sessions; neither publishes its prompt).
 - Measured: nothing about the text. No real model has run it: the tests use the demo's faux model, which returns a fixed answer. Not known: whether verdicts are right, whether the model follows the format, how often it answers "cannot tell" on excerpts this short, and what a run costs.
 - Not adopted: giving the reviewer read tools and the whole session file (more context, but a larger and unbounded send, and a tool-using process left running unattended); starting it for every session (a model call for sessions with nothing flagged); on by default.
 - Open risk / revisit when: the first real debriefs exist. Read 20 of them against their sessions and record how many verdicts hold; if the session's own model reviews itself, compare with a model of another family on the same sessions. Until then a debrief is an opinion, and nothing should be changed on its word alone.
@@ -82,3 +82,14 @@ Append a new entry at the end for every `prompt` or `model` PR (see `.github/PUL
 - Measured: `packages/calliopi-ask/bench`, 4 models × 2 preview formats (an XML subset in a string; a flat JSON node list with parent ids) × 10 layout tasks × 3 runs, low thinking. First run (240 runs, $1.85): every run reached a valid request within three calls and every valid preview had the expected structure and words; first-call validity XML 100/90/93/90% and JSON 100/90/87/83% (opus, sonnet, terra, sol); XML requests were half as long (median 612 against 1,048 characters) and about 31% cheaper. All 20 first-call failures were the grammar's (a lone `<table>` as the outermost element; `align` on a placeholder); after loosening both, the 240 recorded first calls regrade as valid. Rerun with the final text and schema (240 runs, $1.90): 100% first-call validity, structure and words for every model and both formats. Records: `pr-assets` `bench-records/2026-11-28-ask-preview.tgz`, `2026-11-29-ask-preview-rerun.tgz`.
 - Not adopted: the flat JSON node list (kept only in the bench); a recursive JSON schema (provider support differs, never strict in Pi); naming the tool `AskUserQuestion` or accepting both vendors' shapes (would lean on each model's training); MCP elicitation and Codex hooks (Calliopi is a Pi harness).
 - Traces in a real session (`packages/calliopi-ask/scripts/trace.ts`: Pi's TUI with only ask_user added, the request "관리자 대시보드 첫 화면을 만들자. 레이아웃이랑 첫 화면에 둘 지표는 내가 고를게." which never mentions asking or the tool, a scripted user who picks the second layout with the comment "모바일에서도 보기 좋게" and the first metric). claude-sonnet-5-5 ($0.065, 41 s) and gpt-6.1-terra ($0.029, 115 s) each called ask_user before any other tool, with one "one" question of three layouts, all with previews, and one "many" question of six metrics, without previews; both built the chosen layout with the chosen metric and named the mobile requirement from the comment in their summary. Records: `pr-assets` `bench-records/2026-11-29-ask-trace.tgz`.
+
+## 2026-12-02: all models — path of this file and the research notes
+
+- Scope: prompt (a path in model-facing text only)
+- Applies to: all models
+- Changed: `.pi/agents/improver.md` points to `notes/model-guidance-history.md` (was `docs/model-guidance-history.md`); this file and `docs/research/` moved to `notes/`, so that `docs/` holds only the documentation site
+- Basis: user decision
+- Sources read in full: none
+- Measured: nothing; the wording and instructions are unchanged, only the path the improver is told to read.
+- Not adopted: keeping the files in `docs/` and excluding them from the site (`srcExclude`).
+- Open risk / revisit when: an improver run that cannot find the file would show it in its report.

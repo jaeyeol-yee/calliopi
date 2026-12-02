@@ -1,6 +1,6 @@
 # bench
 
-Calliopi의 모델 벤치마크입니다. 같은 과제를 실행 조건(arm: 모델 × effort × 하네스 on/off)별로 반복해 돌리고, 결정적인 정답 검사(oracle)로 차원별 통과/실패를 매깁니다. 모델별 경향, 버전 간 회귀, 과제 종류별 비용 임계점을 근거로 남기는 것이 목적입니다. 근거 기준은 `docs/research/agent-self-improvement-evidence.md`에 있습니다.
+Calliopi의 모델 벤치마크입니다. 같은 과제를 실행 조건(arm: 모델 × effort × 하네스 on/off)별로 반복해 돌리고, 결정적인 정답 검사(oracle)로 차원별 통과/실패를 매깁니다. 모델별 경향, 버전 간 회귀, 과제 종류별 비용 임계점을 근거로 남기는 것이 목적입니다. 근거 기준은 `notes/research/agent-self-improvement-evidence.md`에 있습니다.
 
 ```bash
 npm run bench -- bench/specs/smoke.yaml               # faux 모델로 실행기·채점·리포트 확인 (비용 없음)
@@ -49,7 +49,7 @@ temperature 같은 sampling 값은 실험 축이 아닙니다. 대상 모델은 
 
 ## 어려운 과제 (`tier: hard`)
 
-기본 과제 12개는 2026-11-27 기록에서 97%가 통과해 모델을 가르지 못했습니다. hard 과제 8개는 그 기록에서 실제로 보인 약점을 겨냥합니다. S3(`specs/s3-hard.yaml`)에서 처음 확인했고, 과제 결함 세 건을 그때 고쳤습니다. Claude 두 모델을 과제 × effort마다 10회 돌린 결과(2026-11-28)는 `docs/model-guidance-history.md`에 있습니다.
+기본 과제 12개는 2026-11-27 기록에서 97%가 통과해 모델을 가르지 못했습니다. hard 과제 8개는 그 기록에서 실제로 보인 약점을 겨냥합니다. S3(`specs/s3-hard.yaml`)에서 처음 확인했고, 과제 결함 세 건을 그때 고쳤습니다. Claude 두 모델을 과제 × effort마다 10회 돌린 결과(2026-11-28)는 `notes/model-guidance-history.md`에 있습니다.
 
 | 과제 | 겨냥하는 것 | 틀리기 쉬운 지점 |
 |---|---|---|

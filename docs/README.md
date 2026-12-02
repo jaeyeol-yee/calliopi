@@ -1,0 +1,70 @@
+# docs: 문서 사이트
+
+Calliopi 문서 사이트(VitePress)의 원본입니다. `main`에 push하면 <https://jaeyeol-yee.github.io/calliopi/>로 배포됩니다. 이 파일은 사이트에 싣지 않습니다.
+
+```bash
+npm run docs:dev      # 로컬 서버 (저장하면 바로 반영)
+npm run docs:build    # 빌드 + 링크·앵커 검사
+npm test -w @calliopi/docs   # 링크 해석 규칙 테스트
+```
+
+## 무엇이 어디에 있나
+
+| 경로 | 내용 |
+|---|---|
+| `index.md`, `start/`, `concepts/`, `guide/` | 페이지. 개념·가이드 페이지는 주로 README 구간을 `@include`합니다 |
+| `reference/` | `commands.md`, `tools.md`, `api/`는 빌드 전에 `scripts/gen-reference.ts`가 소스에서 생성합니다(커밋하지 않음). `cli.md`, `config.md`는 손으로 씁니다 |
+| `packages/*.md`, `dev/*.md` | 패키지 README와 저장소 문서(`CONTRIBUTING.md`, `bench/README.md`, `demo/README.md`) 전체를 가져오는 자리표시. **내용은 원본에서 고칩니다.** 패키지 페이지는 링크 대상으로만 두고 검색에서 뺍니다 |
+| `cloud.md` | 사이트 주소는 `/dev/cloud` (`rewrites`). 스크립트가 이 경로를 참조해서 파일은 그대로 둡니다 |
+| `en/` | 영어 페이지(개요와 설치). 패키지 매뉴얼은 한국어로만 있습니다 |
+| `.vitepress/site-map.ts` | 사이트가 보여 주는 저장소 파일 목록과 링크 해석 규칙 |
+| `.vitepress/config.mts` | 사이트 설정 |
+| `scripts/check-links.ts` | 빌드 뒤 링크·앵커 검사 |
+| `public/` | 파비콘, 공유 이미지(`og.png`). `public/scenarios`는 `assets/scenarios`(데모 GIF)로 가는 링크입니다 |
+
+저장소 안에서만 쓰는 기록(모델 문구의 근거, 조사 메모)은 `notes/`에 두고 사이트에 싣지 않습니다.
+
+## 쓰는 규칙
+
+- **한국어가 기본입니다.** 영어 페이지는 `en/` 아래에 둡니다. 영어로 옮기지 않은 페이지는 한국어 페이지로 링크합니다.
+- **README가 원본입니다.** 패키지 설명은 그 패키지 README에 쓰고, 사이트는 그것을 보여 줍니다. 사이트에만 필요한 글(소개, 명령 목록, 사용 예)만 `docs/`에 씁니다.
+- **링크는 상대 경로로, 그 파일 기준으로 씁니다.** GitHub에서 동작하는 링크를 쓰면 사이트에서도 동작합니다.
+  - 사이트가 보여 주는 파일(예: `../core/README.md#구독-사용량`)로 가는 링크는 그 페이지로 바뀝니다.
+  - 그 밖의 저장소 파일(스크립트, `notes/`)로 가는 링크는 GitHub의 그 파일로 바뀝니다. 이미지는 GitHub의 원본 파일(raw)을 가리킵니다.
+  - 앵커는 GitHub가 만드는 형태 그대로 씁니다(소문자, 문장 부호 제거, 공백은 `-`). 한글은 그대로 둡니다.
+- **새 README를 사이트에 실으려면** `site-map.ts`의 목록(`PACKAGE_MIRRORS`, `DEV_MIRRORS`)에 추가하고, `packages/` 또는 `dev/`에 `@include` 자리표시를 만듭니다.
+- **깨진 링크는 빌드를 실패시킵니다.** 없는 페이지로 가는 링크와 없는 `#앵커`로 가는 링크가 모두 실패입니다. 제목을 바꾸면 그 앵커를 쓰는 링크도 함께 고칩니다.
+
+## 코드 예시
+
+- 실행할 수 있는 TypeScript 예시는 ```` ```ts twoslash ````로 씁니다. 빌드할 때 패키지 소스(`.ts`)로 타입 검사를 받고, 틀리면 빌드가 실패합니다. 읽는 사람은 마우스를 올려 타입과 소스의 doc comment를 봅니다. 그래서 `packages/*/lib/`가 바뀌어도 `docs` workflow가 돌고, `main`에서는 다시 배포됩니다.
+- 예시에 필요하지만 보여 줄 필요는 없는 선언은 `declare const run: RunProgram;`처럼 쓰고 `// ---cut---` 위에 둡니다.
+- `// ^?`를 식 아래에 두면 그 타입이 예시 안에 표시됩니다.
+- 모양만 설명하는 시그니처(예: 도구 인자 형태)는 검사하지 않는 ```` ```ts ````로 둡니다.
+
+## 바꿀 때
+
+기능을 바꾸는 PR은 그 기능의 README를 같은 PR에서 고칩니다. 명령·도구 설명은 등록 코드에서, API 요약은 doc comment에서 고칩니다.
+
+## README 구간
+
+가이드와 개념 페이지는 README의 일부를 가져옵니다.
+
+```md
+<!-- #region run -->
+## /cl-run, /cl-jobs: 옆 pane에서 명령 실행
+…
+<!-- #endregion run -->
+```
+
+```md
+<!--@include: ../../packages/calliopi-workflows/README.md#run-->
+```
+
+- 구간 표시는 GitHub 화면에 보이지 않습니다. 구간 하나는 보통 `##` 섹션 하나입니다.
+- 가져온 글의 링크와 이미지는 페이지 기준으로 다시 계산됩니다. README에서 쓰던 상대 링크를 그대로 씁니다. 같은 README 안의 `#앵커`는 그 README 페이지로 갑니다.
+- 없는 구간을 가져오면 빌드가 실패합니다.
+
+## 데모 GIF
+
+`demo/scenarios/<name>.yaml`로 녹화한 `assets/scenarios/<name>.gif`는 README와 페이지에서 `../../assets/scenarios/<name>.gif`처럼 상대 경로로 넣습니다. 사이트는 이 GIF를 직접 내려줍니다(`/scenarios/<name>.gif`).

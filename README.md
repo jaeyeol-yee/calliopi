@@ -51,6 +51,7 @@ calliopi/
 
 Claude Code 클라우드 세션(claude.ai/code)에서 개발하려면 [docs/cloud.md](docs/cloud.md)를 보세요. 환경 setup script(`scripts/cloud-setup.sh`)와 저장소 SessionStart hook(`scripts/cloud-install.sh`)으로 나눠 준비합니다.
 
+<!-- #region architecture -->
 ## 패키지 연결 구조
 
 ```text
@@ -99,7 +100,9 @@ core          core ◄───────────────────�
 - 패키지 디렉터리를 가로지르는 경로, 자기 패키지 이름으로 자기를 import하기, 패키지 간 순환도 검사에서 실패합니다.
 - 실행용 파일 경로(`new URL('../bin/x.ts', import.meta.url)`)는 import가 아니라 같은 패키지 안의 파일 위치이므로 그대로 둡니다.
 - manifest는 리소스 목록이지 실행 순서나 의존성 주입 설정이 아닙니다. 패키지 로딩 순서에 의존하는 초기화는 피합니다.
+<!-- #endregion architecture -->
 
+<!-- #region requirements -->
 ## 요구 사항
 
 최소 버전은 코드가 실제로 쓰는 옵션·기능이 처음 들어간 릴리스입니다. 판정 근거는 각 프로젝트의 changelog·릴리스 노트이고, 표에 **실측**이라고 쓴 항목은 해당 릴리스 바이너리로 경계 버전을 직접 실행해 확인했습니다. 실행 시점에는 도구가 `PATH`에 있는지만 검사하고 버전은 검사하지 않습니다.
@@ -144,6 +147,7 @@ core          core ◄───────────────────�
 - 테스트는 임시 저장소를 `git init -b`로 만들어서 **git 2.28.0** 이상이 필요합니다.
 - 실제 fzf·Vim·pager 테스트는 도구가 없으면 건너뜁니다.
 - smoke test(`npm run smoke -w @calliopi/calliopi-workflows`)는 설치된 `pi` 바이너리가 필요합니다(`PI_BINARY`로 경로 지정).
+<!-- #endregion requirements -->
 
 ## 로컬 등록과 수정 반영
 
@@ -181,6 +185,21 @@ pi install ~/agent-labs/calliopi
 
 한 패키지만 돌리려면 `npm test -w @calliopi/ui`처럼 `-w`를 붙입니다.
 
+## 문서 사이트
+
+`docs/`는 VitePress 문서 사이트입니다. `main`에 push하면 <https://jaeyeol-yee.github.io/calliopi/>로 배포됩니다. 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다.
+
+| 명령 | 내용 |
+|---|---|
+| `npm run docs:dev` | 로컬 개발 서버(저장하면 바로 반영) |
+| `npm run docs:build` | `docs/.vitepress/dist`로 빌드한 뒤 링크를 검사합니다. 없는 페이지나 `#앵커`로 가는 링크가 있으면 실패 |
+| `npm run docs:preview` | 빌드한 사이트를 로컬에서 열기 |
+
+빌드에는 에이전트용 `llms.txt`(목차)와 `llms-full.txt`(전체 문서 한 파일), 페이지마다 같은 주소의 `.md`가 함께 나옵니다.
+
+페이지에서 `docs/` 밖 파일(스크립트, 패키지 README 등)로 가는 상대 링크는 사이트에서 GitHub의 그 파일 주소로 바뀝니다. 그래서 같은 Markdown이 GitHub에서도, 사이트에서도 동작합니다. PR마다 `docs` workflow가 사이트를 빌드하고, 결과물을 artifact로 올립니다.
+
+<!-- #region principles -->
 ## 확장 원칙
 
 - **core**: 실행 메커니즘(fzf 선택, 워크플로우 엔진, 실행기 타입), git/gh 조회(PR 조회)와 공통 설정. 화면 구현(pi-tui·PTY)에 의존하지 않고 실행기를 주입받습니다. 다른 패키지의 편의 기능을 모두 모으는 장소로 사용하지 않습니다.
@@ -188,3 +207,4 @@ pi install ~/agent-labs/calliopi
 - **ui**: 표시와 입력. 실행 정책이나 컨텍스트 선택을 결정하지 않고, 명령을 등록하지 않는 부품(overlay, 터미널, 표)을 `exports`로 제공합니다. 대화 기록 헤더처럼 표시 방식 자체인 설정 명령은 예외입니다.
 - **app**: 사용자가 쓰는 기능. 명령·도구를 등록하고 아래 계층을 조합합니다. 팬아웃은 `calliopi-fanout`, fzf 워크플로우는 `calliopi-workflows`가 제공합니다.
 - Pi가 제공하는 SDK 패키지는 필요해질 때 `peerDependencies`로 선언하고 번들에 포함하지 않습니다. 자동 reload는 현재 범위 밖입니다.
+<!-- #endregion principles -->

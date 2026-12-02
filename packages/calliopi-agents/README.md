@@ -4,6 +4,7 @@
 
 > 진행 상황: 위임(`subagent` 도구), 자식(child 확장), 위임 시점 요약과 배경, 계약 알림, `/cl-agents`, **Active Goal**(goal 링크, 자동 계속, 정리, 내보내기)까지. 이탈 판정, worktree 격리와 쓰기 역할은 다음 단계입니다. 설계: `/load-plan subagents`.
 
+<!-- #region delegate -->
 ## 위임: `subagent` 도구
 
 모델만 호출합니다(사용자 명령은 없음 — "리뷰어한테 맡겨"처럼 말로 시킵니다).
@@ -25,7 +26,9 @@ subagent({
 - **알려진 한계**: 부모 Pi가 꺼져 있는 동안 끝난 결과는 모델에 다시 알리지 않습니다(기록과 `/cl-agents`에는 남음). 자식은 부모와 함께 끝나며, 재시작한 부모가 실행 중인 자식에 다시 붙지는 않습니다.
 - **background**(기본, fire-and-forget): 바로 돌아오고, 자식이 끝나면 결과를 `steer` + `triggerTurn`으로 보내 모델을 깨웁니다(`/cl-run`과 같은 방식). 모델이 쉬고 있으면 바로 답하고, 작업 중이면 다음 요청 전에 끼어듭니다. 대화 기록에는 `✓ scout-2 · 완료 · 12초 · 턴 2`처럼 한 줄로 보이고 펼치면 전달한 내용이 보입니다.
 - **foreground**(`background: false`): 진행 상황을 한 줄씩 보여 주며 모두 끝날 때까지 기다리고, 결과(`resultForParent`)를 도구 결과로 돌려줍니다. 다음 단계가 그 결과에 달려 있을 때만 씁니다. 중단(Esc)하면 자식들에게 `stop`을 보내고, 그 뒤에 끝나는 것은 background처럼 알립니다.
+<!-- #endregion delegate -->
 
+<!-- #region goal -->
 ## Active Goal
 
 세션에는 **열린 goal이 하나**만 있습니다(`active` ↔ `paused` → `done` | `abandoned`). 그동안 맡긴 서브에이전트는 그 goal에 링크되고(손자는 상속), goal이 닫히면 그 에이전트들도 함께 정리됩니다.
@@ -52,7 +55,9 @@ subagent({
   - 일시 중지·`blocked`가 되지 않습니다(그러면 영영 닫히지 않으므로). 세션을 다시 열 때 남아 있던 자동 goal은 닫습니다. 서브에이전트가 모두 시작하지 못했으면 `abandoned`로 닫습니다.
   - 명시적 goal로 바꾸면 goal 자신의 사용량·자동 계속 횟수는 0부터 다시 셉니다(서브에이전트 토큰은 계속 포함).
 - 저장: `<레지스트리>/<세션>/goals/<id>.json`, 변경 이력은 세션의 `calliopi-goal` 항목.
+<!-- #endregion goal -->
 
+<!-- #region gc -->
 ## 정리 (GC)
 
 goal을 만들 때, 닫을 때, 서브에이전트를 띄울 때 오래된 기록을 지웁니다.
@@ -61,7 +66,9 @@ goal을 만들 때, 닫을 때, 서브에이전트를 띄울 때 오래된 기�
 - 실행 중인 서브에이전트와 열린 goal의 것은 건드리지 않습니다. `exports/`도 지우지 않습니다.
 - 기간: `<Pi agent dir>/calliopi-agents.json` — `{ "retention": { "requestsDays": 3, "recordsDays": 14 } }`.
 - 메모리: 끝난 서브에이전트의 화면은 goal이 닫힐 때 해제됩니다(그 뒤로는 기록으로 보여 줌).
+<!-- #endregion gc -->
 
+<!-- #region note -->
 ## `/cl-note`: 세션 메모
 
 에이전트가 헛돌았거나 직접 교정해야 했을 때 한 줄을 남깁니다. 무엇을 고칠지 나중에 정하는 사람을 위한 기록이고, 모델에게는 보내지 않습니다(턴을 시작하지 않고, 대화 컨텍스트에도 들어가지 않습니다).
@@ -77,10 +84,12 @@ goal을 만들 때, 닫을 때, 서브에이전트를 띄울 때 오래된 기�
 - 최상위 Pi에만 있습니다. 서브에이전트(자식 Pi)에는 등록하지 않습니다.
 - 메모는 자동으로 지우지 않습니다(GC 대상이 아님). 지우려면 파일을 직접 편집합니다.
 - 메모를 고르고 묶고 처리 표시하는 기능은 없습니다. 사람이 읽고 정합니다.
+<!-- #endregion note -->
 
+<!-- #region smell -->
 ## 세션 smell (`npm run signals`)
 
-최상위 Pi 세션이 잘못 흘러간 흔적을 세션 파일에서 결정적 규칙으로 셉니다. 세기만 합니다: 모델에게 알리지 않고, 알림도 없습니다. 감지기는 세션 entry를 받는 순수 함수(`@calliopi/core/smells`)이고 리포트를 실행할 때 계산하므로, 감지기가 생기기 전에 기록된 세션도 읽습니다. 배경과 선례는 [docs/research/session-smell-triggers.md](../../docs/research/session-smell-triggers.md)에 있습니다.
+최상위 Pi 세션이 잘못 흘러간 흔적을 세션 파일에서 결정적 규칙으로 셉니다. 세기만 합니다: 모델에게 알리지 않고, 알림도 없습니다. 감지기는 세션 entry를 받는 순수 함수(`@calliopi/core/smells`)이고 리포트를 실행할 때 계산하므로, 감지기가 생기기 전에 기록된 세션도 읽습니다. 배경과 선례는 [notes/research/session-smell-triggers.md](../../notes/research/session-smell-triggers.md)에 있습니다.
 
 | smell | 규칙 (run = 사용자 메시지 사이에 에이전트가 한 일) | 잠정 임계치 |
 |---|---|---|
@@ -113,7 +122,9 @@ npm run signals -- --session <id>  # 한 세션
   - `shipped`는 코드 작업이 아닌 세션(조사, 질문)에는 맞지 않습니다. 커밋 뒤에 잘못된 세션도 `shipped`이고, `git commit … || true`처럼 실패를 가린 명령도 성공으로 봅니다.
   - `/tree`·`/fork`로 가지가 있는 세션은 파일 순서대로 한 줄로 읽습니다.
   - 모델 요청 자체는 최상위 세션에 기록되지 않으므로 prefix 재작성은 여기서 세지 않습니다.
+<!-- #endregion smell -->
 
+<!-- #region debrief -->
 ## `/cl-debrief`: 세션이 끝난 뒤의 분석
 
 대화형 세션이 smell과 함께 끝나면, 별도의 Pi가 백그라운드에서 걸린 지점을 읽고 "실제 문제였는가, 원인은 어디로 보이는가"를 적어 둡니다. **기본은 꺼져 있습니다.** 실행할 때마다 모델 호출이 한 번 들고, 세션의 발췌가 그 모델로 전송되기 때문입니다.
@@ -140,7 +151,9 @@ npm run signals -- --session <id>  # 한 세션
   - 종료 순간 `sh`가 없거나 Pi가 강제로 죽으면 분석이 시작되지 않거나 `결과 없음`으로 남습니다.
   - macOS와 Linux의 `sh`와 `ps`를 전제로 합니다.
   - 분석 모델이 설정에 설치된 확장이 제공하는 모델이면 분석용 Pi에서 찾지 못해 `오류`로 끝납니다. Pi에 기본으로 있는 provider의 모델을 `on provider/model`로 지정하세요.
+<!-- #endregion debrief -->
 
+<!-- #region agents-view -->
 ## `/cl-agents`: 목록과 화면
 
 ```text
@@ -157,7 +170,9 @@ npm run signals -- --session <id>  # 한 세션
 - **Enter**: 그 에이전트의 **실제 Pi 화면**을 창에 띄웁니다. 창 크기에 맞춰 자식이 다시 그리고, 입력은 그 자식 Pi로 갑니다(끼어들기, Esc로 중단). **ctrl+]**로 목록에 돌아오며 자식은 계속 실행됩니다(Esc는 자식에게 갑니다). 끝난 에이전트는 마지막 화면을(Esc로도 목록으로), 이 Pi가 실행하지 않은 에이전트(이전 세션)는 기록(과제, 결과, 세션 파일)을 보여 줍니다.
 - **x**: 선택한 에이전트를 중지합니다(stop 요청 → 5초 안에 안 끝나면 종료).
 - **e**: 선택한 goal(에이전트 행이면 그 goal)을 `<레지스트리>/exports/<goal>-….json`으로 내보냅니다: goal, 부모가 만든 위임 시점 요약, 서브에이전트 tree(계약, 상태, 결과, compaction 요약, 세션 파일). 부모가 본 결과와 자식이 한 일을 나란히 볼 수 있습니다.
+<!-- #endregion agents-view -->
 
+<!-- #region context-summary -->
 ## 위임 시점 요약과 배경 (`context: summary`, 역할 기본값)
 
 요약은 매 턴 만들지 않고 **일을 맡기는 순간에만** 만듭니다. auto compaction과는 별개입니다.
@@ -166,7 +181,9 @@ npm run signals -- --session <id>  # 한 세션
 - 요약은 부모 세션에 `calliopi-summary` 항목으로 남습니다(모델 맥락에는 들어가지 않음). "맡길 때 부모가 무엇을 알고 있었나"의 기록입니다.
 - 요약은 자식들이 시작하는 동안 **병렬로** 만들고, 한 번 만든 것을 역할에 맞게 잘라(Goal, Constraints & Preferences, Key Decisions, Critical Context. 파일을 바꾸는 역할은 Progress도. Next Steps는 부모의 할 일이라 보내지 않음) 각 자식의 inbox에 보냅니다. 자식은 과제보다 먼저 받거나(최대 10초 대기), 늦으면 steer로 받습니다.
 - 요약이 실패하면 빈 배경을 보내 자식이 기다리지 않게 하고, 과제만으로 진행합니다.
+<!-- #endregion context-summary -->
 
+<!-- #region child -->
 ## 자식 Pi
 
 환경 변수 `CALLIOPI_AGENT_DIR`(에이전트 디렉터리)를 받고 시작한 Pi가 자식입니다. 같은 확장이 부모에서는 위임하는 쪽, 자식에서는 이 역할을 합니다.
@@ -186,6 +203,7 @@ pi --session-dir <dir> --session-id <id> -e … --model <model> [--thinking …]
 - **예산**: 턴이 끝날 때마다 확인하고(자기가 위임한 자식들이 쓴 토큰도 자기 몫으로 셉니다), 80%에 이르면 한 번 마무리하라고 알리고, 다 쓰면 중단해 `budget_exceeded`로 보고합니다. 도구가 실행 중이 아닌데 아무 이벤트가 없으면 `idle`입니다(긴 명령이나 자식을 기다리는 위임은 무응답이 아님).
 - **기록**: `status.json`(상태, 현재 활동, 턴, 토큰, 배경 도착), `requests.jsonl`(provider로 보낸 요청 전부, 이전 요청과의 델타), `result.json`(한 번만).
 - 토큰 예산은 새로 보낸 입력 + 출력 + 캐시 쓰기로 셉니다(캐시 읽기는 제외).
+<!-- #endregion child -->
 
 ## 구조
 
