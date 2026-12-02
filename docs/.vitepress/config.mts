@@ -1,27 +1,11 @@
 // Calliopi documentation site. Korean first; the pages live in docs/, internal records in notes/ stay out.
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitepress';
+// Package READMEs and other repository documents are mirrored as pages (see site-map.ts).
+import { defineConfig, type DefaultTheme } from 'vitepress';
+import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, githubSlug, pageSource, resolveLink } from './site-map.ts';
 
-const REPO = 'https://github.com/jaeyeol-yee/calliopi';
-const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT = path.resolve(DOCS, '..');
+type Env = { relativePath?: string };
 
-/**
- * A relative link from a page to a file outside docs/ (a script, a package README, notes/) has no
- * page on the site: point it at the file on GitHub instead, so the same Markdown works in both places.
- * Links inside docs/ stay as they are and VitePress checks them (dead links fail the build).
- */
-export function repoLink(href: string, page: string): string | undefined {
-  if (/^[a-z][a-z0-9+.-]*:|^#|^\//i.test(href)) return undefined; // URL, anchor, site-absolute
-  const [file, hash = ''] = href.split('#', 2) as [string, string?];
-  if (!file) return undefined;
-  const target = path.resolve(path.dirname(path.join(DOCS, page)), file);
-  if (target === DOCS || target.startsWith(DOCS + path.sep)) return undefined;
-  const fromRoot = path.relative(ROOT, target).split(path.sep).join('/');
-  if (fromRoot.startsWith('..')) return undefined; // outside the repository: leave it to the dead-link check
-  return `${REPO}/blob/main/${fromRoot}${hash ? `#${hash}` : ''}`;
-}
+const mirrorItems = (mirrors: typeof PACKAGE_MIRRORS): DefaultTheme.SidebarItem[] => mirrors.map((m) => ({ text: m.title, link: `/${m.page}` }));
 
 export default defineConfig({
   lang: 'ko-KR',
@@ -30,47 +14,68 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ['README.md'],
+  rewrites: { ...REWRITES },
   head: [['meta', { name: 'theme-color', content: '#b5563a' }]],
+  transformPageData(pageData) {
+    pageData.frontmatter.editUrl = `${REPO}/edit/main/${pageSource(pageData.relativePath)}`;
+  },
 
   markdown: {
+    anchor: { slugify: githubSlug },
+    headers: { slugify: githubSlug },
     config(md) {
-      const render = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
-      md.renderer.rules.link_open = (tokens, idx, options, env: { relativePath?: string }, self) => {
+      // Links and images are written relative to the file they are in: a mirrored README keeps its own
+      // links, which point at the site page when the site shows the target and at GitHub otherwise.
+      const from = (env: Env) => (env.relativePath ? pageSource(env.relativePath) : undefined);
+      const renderLink = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+      md.renderer.rules.link_open = (tokens, idx, options, env: Env, self) => {
         const token = tokens[idx]!;
         const href = token.attrGet('href');
-        const github = href && env.relativePath ? repoLink(href, env.relativePath) : undefined;
-        if (github) {
-          token.attrSet('href', github);
-          token.attrSet('target', '_blank');
-          token.attrSet('rel', 'noreferrer');
+        const file = from(env);
+        const target = href && file ? resolveLink(href, file) : undefined;
+        if (target) {
+          token.attrSet('href', target);
+          if (target.startsWith('http')) { token.attrSet('target', '_blank'); token.attrSet('rel', 'noreferrer'); }
         }
-        return render(tokens, idx, options, env, self);
+        return renderLink(tokens, idx, options, env, self);
+      };
+      const renderImage = md.renderer.rules.image!;
+      md.renderer.rules.image = (tokens, idx, options, env: Env, self) => {
+        const token = tokens[idx]!;
+        const src = token.attrGet('src');
+        const file = from(env);
+        const target = src && file ? resolveLink(src, file, true) : undefined;
+        if (target) token.attrSet('src', target);
+        return renderImage(tokens, idx, options, env, self);
       };
     },
   },
 
   themeConfig: {
     nav: [
-      { text: '가이드', link: '/guide/what-is', activeMatch: '/guide/' },
-      { text: '개발', link: '/cloud' },
+      { text: '가이드', link: '/guide/what-is', activeMatch: '^/(guide|commands)' },
+      { text: '패키지', link: '/packages/calliopi-agents', activeMatch: '^/packages/' },
+      { text: '개발', link: '/dev/contributing', activeMatch: '^/dev/' },
     ],
     sidebar: [
       {
-        text: '가이드',
+        text: '시작하기',
         items: [
           { text: 'Calliopi란', link: '/guide/what-is' },
-          { text: '시작하기', link: '/guide/getting-started' },
+          { text: '설치와 검사', link: '/guide/getting-started' },
         ],
       },
+      { text: '명령', items: [{ text: '명령과 도구 목록', link: '/commands' }] },
+      { text: '패키지', items: mirrorItems(PACKAGE_MIRRORS) },
       {
         text: '개발',
-        items: [
-          { text: 'Claude Code 클라우드 환경', link: '/cloud' },
-        ],
+        items: [...mirrorItems(DEV_MIRRORS), { text: 'Claude Code 클라우드 환경', link: '/dev/cloud' }],
       },
     ],
     socialLinks: [{ icon: 'github', link: REPO }],
-    editLink: { pattern: `${REPO}/edit/main/docs/:path`, text: 'GitHub에서 이 페이지 편집하기' },
+    // A mirrored page is edited in its source file (a package README), not in its docs/ stub. The pattern
+    // runs in the browser without this module's scope: it reads what transformPageData stored.
+    editLink: { pattern: ({ frontmatter }) => frontmatter.editUrl as string, text: 'GitHub에서 이 페이지 편집하기' },
     lastUpdated: { text: '마지막 수정' },
     outline: { level: [2, 3], label: '이 페이지의 내용' },
     docFooter: { prev: '이전', next: '다음' },
