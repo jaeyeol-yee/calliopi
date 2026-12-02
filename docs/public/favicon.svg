@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A carousel canopy over a pole: Calliopi's mark. -->
+  <rect width="64" height="64" rx="14" fill="#b5563a"/>
+  <path d="M10 26 L32 10 L54 26 Z" fill="#fbe9d0"/>
+  <path d="M10 26 q5.5 6 11 0 q5.5 6 11 0 q5.5 6 11 0 q5.5 6 11 0" fill="none" stroke="#fbe9d0" stroke-width="3" stroke-linecap="round"/>
+  <rect x="30" y="30" width="4" height="24" rx="2" fill="#fbe9d0"/>
+  <circle cx="32" cy="9" r="3" fill="#fbe9d0"/>
+</svg>

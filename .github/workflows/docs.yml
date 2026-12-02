@@ -1,14 +1,29 @@
 # Build the documentation site (docs/, VitePress) on every pull request that can change it, and keep
 # the built site as an artifact to download and open locally. The build fails on a link to a missing
 # page (VitePress) or to a missing #anchor (docs/scripts/check-links.ts); docs/test checks how links in
-# mirrored READMEs are resolved.
+# mirrored READMEs are resolved. A push to main deploys the site to GitHub Pages
+# (https://jaeyeol-yee.github.io/calliopi/).
 name: docs
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "bench/README.md"
+      - "demo/README.md"
+      - "packages/*/README.md"
+      - "package-lock.json"
+      - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
       - "README.md"
+      - "CONTRIBUTING.md"
+      - "bench/README.md"
+      - "demo/README.md"
       - "packages/*/README.md"
       - "package.json"
       - "package-lock.json"
@@ -19,9 +34,16 @@ concurrency:
   group: docs-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Pages serves the site under /calliopi/; pull requests build for "/" so the artifact opens as is.
+      DOCS_BASE: ${{ github.event_name == 'push' && '/calliopi/' || '/' }}
+      SITE_URL: https://jaeyeol-yee.github.io/calliopi/
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,8 +62,30 @@ jobs:
           key: vitepress-${{ runner.os }}-${{ hashFiles('package-lock.json', 'docs/.vitepress/*.ts', 'docs/.vitepress/*.mts') }}
           restore-keys: vitepress-${{ runner.os }}-
       - run: npm run docs:build
-      - uses: actions/upload-artifact@v4
+      - if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
         with:
           name: docs-site-pr-${{ github.event.pull_request.number || github.run_number }}
           path: docs/.vitepress/dist
           retention-days: 14
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

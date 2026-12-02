@@ -5,17 +5,46 @@ import { DEV_MIRRORS, PACKAGE_MIRRORS, REPO, REWRITES, githubSlug, pageSource, r
 
 type Env = { relativePath?: string };
 
+// Where the site is served. Local builds and PR artifacts use "/"; the Pages deploy sets both
+// (DOCS_BASE=/calliopi/, SITE_URL=https://jaeyeol-yee.github.io/calliopi/).
+const BASE = (process.env.DOCS_BASE ?? '/').replace(/\/?$/, '/');
+const SITE_URL = (process.env.SITE_URL ?? `https://jaeyeol-yee.github.io${BASE}`).replace(/\/?$/, '/');
+const DESCRIPTION = 'Pi 위에 얹는 모듈형 로컬 하네스';
+
 const mirrorItems = (mirrors: typeof PACKAGE_MIRRORS): DefaultTheme.SidebarItem[] => mirrors.map((m) => ({ text: m.title, link: `/${m.page}` }));
 
 export default defineConfig({
   lang: 'ko-KR',
   title: 'Calliopi',
-  description: 'Pi 위에 얹는 모듈형 로컬 하네스',
+  description: DESCRIPTION,
+  base: BASE,
+  sitemap: { hostname: SITE_URL },
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ['README.md'],
   rewrites: { ...REWRITES },
-  head: [['meta', { name: 'theme-color', content: '#b5563a' }]],
+  head: [
+    ['meta', { name: 'theme-color', content: '#b5563a' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}favicon.svg` }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'Calliopi' }],
+    ['meta', { property: 'og:locale', content: 'ko_KR' }],
+    ['meta', { property: 'og:image', content: `${SITE_URL}og.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'Calliopi: Pi 위에 얹는 모듈형 로컬 하네스' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+  ],
+  // Per page: its title, description and address, so a shared link shows that page.
+  transformHead({ pageData, title, description }) {
+    const url = `${SITE_URL}${pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`;
+    return [
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description || DESCRIPTION }],
+      ['meta', { property: 'og:url', content: url }],
+      ['link', { rel: 'canonical', href: url }],
+    ];
+  },
   transformPageData(pageData) {
     pageData.frontmatter.editUrl = `${REPO}/edit/main/${pageSource(pageData.relativePath)}`;
   },

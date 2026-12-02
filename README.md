@@ -183,7 +183,7 @@ pi install ~/agent-labs/calliopi
 
 ## 문서 사이트
 
-`docs/`는 VitePress 문서 사이트입니다. 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다.
+`docs/`는 VitePress 문서 사이트입니다. `main`에 push하면 <https://jaeyeol-yee.github.io/calliopi/>로 배포됩니다. 저장소 안에서만 쓰는 기록은 `notes/`에 둡니다.
 
 | 명령 | 내용 |
 |---|---|
