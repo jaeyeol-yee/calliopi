@@ -6,7 +6,7 @@
 // would sign that tool out. An expired token is reported, and the tool that owns it refreshes it.
 import type { Capture } from '#lib/capture.ts';
 
-export type ProviderId = 'claude' | 'codex' | 'cursor';
+export type ProviderId = 'claude' | 'codex' | 'cursor' | 'agy';
 
 export interface UsageMetric {
   label: string;
@@ -30,6 +30,8 @@ export interface UsageSnapshot {
   source?: string;
   /** Why there are no metrics; a short sentence for the user. */
   error?: string;
+  /** The provider's tool is not on this machine: a default list leaves it out. */
+  missing?: boolean;
   fetchedAt: number;
 }
 

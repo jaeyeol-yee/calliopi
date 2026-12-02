@@ -72,9 +72,37 @@ edit config.json                           ← 도구 블록 (헤더 없음)
 - **설정**: `~/.pi/agent/calliopi-ui.json`의 `branchStatus`(`enabled`, `pollSeconds`). fullscreen TUI에서만 표시합니다(`tuiMode: regular`에서는 꺼짐).
 - **요구 사항**: `git`, 로그인한 `gh`. GitHub(github.com) remote만 봅니다.
 
-## 구독 사용량 (`/cl-usage`)
+## 구독 사용량과 CLI 상태 (`/cl-usage`)
 
-Claude, Codex, Cursor의 구독 사용량을 overlay 패널에 gauge로 보여 줍니다. 조회는 `@calliopi/core/usage`의 provider별 strategy가 합니다.
+overlay 패널에 탭 두 개를 둡니다. 조회는 `@calliopi/core/usage`가 합니다.
+
+- **사용량**: Claude, Codex, Cursor, Antigravity의 구독 사용량 gauge입니다. provider마다 조회 방식(strategy)이 따로 있습니다. Antigravity는 `agy usage --json`이 알려 주는 남은 주간 한도로 그립니다.
+- **상태**: provider CLI(`claude`, `codex`, `cursor-agent`, `agy`)마다 설치 여부, 버전, 로그인 상태를 표로 보여 줍니다. 로그인 상태는 각 CLI의 상태 명령으로 확인합니다.
+
+```text
+╭─ 사용량 │ 상태 ─────────────────────────────────────────────────────────╮
+│                                                                        │
+│ CLI           버전                인증                                  │
+│ Claude Code   2.1.334             ✓ claude.ai Max                      │
+│ Codex         0.172.0             ✓ ChatGPT                            │
+│ Cursor Agent  2026.11.22-e9042b2  ✓ Cursor 계정                         │
+│ Antigravity   1.5.22              ✓ Google 계정                         │
+│                                                                        │
+╰─ 18:40:12 기준  Tab 탭 전환 · r 새로고침 · Esc 닫기 ──────────────────────╯
+```
+
+로그인 상태는 **로그인된 응답의 형태만 인정합니다**. JSON 필드나 텍스트 한 줄로 판정하고, 그 밖의 응답은 `✗ 로그인 확인 안 됨`으로 표시하면서 로그인 명령과 CLI가 출력한 첫 줄을 함께 보여 줍니다. 밖에서 보면 로그아웃된 응답과 새 버전에서 문구만 바뀐 응답을 구분할 수 없어서, "로그아웃됨"이라고 단정하지 않습니다. 명령을 찾지 못하면 `— 설치되어 있지 않음`, 10초 안에 답하지 않으면 `⚠ 응답 없음`으로 표시합니다.
+
+| CLI | 명령 | 로그인으로 보는 응답 |
+|---|---|---|
+| Claude Code | `claude auth status` | JSON `loggedIn: true` (`authMethod`, `subscriptionType`) |
+| Codex | `codex login status` | stderr의 `Logged in using …` 줄 (`codex doctor --json`은 10초쯤 걸려서 쓰지 않습니다) |
+| Cursor Agent | `cursor-agent status --format json` | JSON `isAuthenticated: true` |
+| Antigravity | `agy usage --json` | JSON `status: "SUCCESS"` (agy에는 상태 명령이 없습니다) |
+
+`ANTHROPIC_API_KEY`가 설정된 셸에서는 Claude Code가 구독 로그인 대신 그 키를 씁니다. 이때는 `✓ API 키 (ANTHROPIC_API_KEY)`로 표시해, 다른 CLI에 맡긴 일이 API 과금으로 처리된다는 점을 알 수 있게 합니다.
+
+사용량 탭은 이렇게 보입니다.
 
 ```text
 ╭─ 사용량 ───────────────────────────────────────────────────────────────────────────────╮
@@ -92,8 +120,9 @@ Claude, Codex, Cursor의 구독 사용량을 overlay 패널에 gauge로 보여 �
 
 - **gauge** (`lib/gauge.ts`): provider마다 박스 하나(윗변에 이름·요금제, 오른쪽에 인증 정보 출처). 막대 열은 박스끼리 맞춥니다. 퍼센트는 10% 미만이면 소수 한 자리(1.4%). 채움은 사용 비율, 색은 70% 미만 `success`, 90% 미만 `warning`, 그 이상 `error`. `│`는 **고른 속도 표시**로, 창이 지난 만큼의 위치입니다. 채움이 이 표시를 넘으면 리필보다 빨리 쓰고 있다는 뜻입니다.
 - **리셋**: `↻ 남은 시간 · 리셋 시각(로컬)`. 폭이 좁으면 시각, 그다음 열 전체를 빼서 막대가 8칸 아래로 줄지 않게 합니다.
-- **명령**: `/cl-usage`(설정한 provider 전부), `/cl-usage claude cursor`(골라서). 패널에서 `r` 새로고침, `Esc`·`q` 닫기. 열려 있는 동안 남은 시간은 1분마다 다시 그립니다.
-- **설정**: `~/.pi/agent/calliopi-ui.json`의 `usage.providers`(기본 `["claude", "codex", "cursor"]`).
+- **명령**: `/cl-usage`는 설정한 provider 전부, `/cl-usage claude cursor`는 고른 provider만 보여 줍니다. `/cl-usage doctor`(또는 `status`)는 상태 탭으로 엽니다. TUI가 아닌 모드에서는 상태 표를 텍스트로 출력합니다.
+- **키**: `Tab`·`→`는 다음 탭, `Shift+Tab`·`←`는 이전 탭, `1`·`2`는 해당 탭으로 바로 갑니다. `r`은 지금 탭을 새로 고치고, `Esc`·`q`는 닫습니다. 각 탭은 처음 볼 때 불러옵니다. 패널이 열려 있는 동안 남은 시간은 1분마다 다시 그립니다.
+- **설정**: `~/.pi/agent/calliopi-ui.json`의 `usage.providers`(기본 `["claude", "codex", "cursor", "agy"]`). 기본 목록에서는 이 컴퓨터에 없는 도구(예: `agy`)의 사용량 박스를 숨깁니다. 이름으로 직접 고르면 숨기지 않습니다.
 - **인증 정보**: 이 컴퓨터에 이미 있는 로그인을 읽기만 합니다. 자세한 순서는 [core README](../core/README.md#구독-사용량). macOS에서 Pi에 Anthropic 로그인이 없으면 Claude Code의 Keychain 항목을 읽으며, 이때 macOS가 접근 허용을 한 번 물을 수 있습니다. Cursor는 `sqlite3`가 필요합니다.
 
 ## 구조
@@ -106,7 +135,7 @@ extensions/branch-status.ts footer의 PR 상태 표시·갱신 · /cl-branch
 lib/branch-status.ts        `onto owner/repo#N 상태` 표기, 조회 주기
 extensions/usage.ts         구독 사용량 overlay · /cl-usage
 lib/gauge.ts                사용량 gauge (막대·고른 속도 표시·리셋)
-lib/usage-panel.ts          /cl-usage 패널 테두리, 인자 해석
+lib/usage-panel.ts          /cl-usage 패널 테두리·탭, 인자 해석, 상태 표
 lib/turn-headers.ts         헤더 줄, render 감싸기, Markdown 대체 경로
 lib/ui-override/footer-slot.ts  footer 첫 줄 오른쪽 슬롯 (overlay)
 lib/thinking-frame.ts       thinking 테두리 컴포넌트, updateContent 감싸기

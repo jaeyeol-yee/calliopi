@@ -9,7 +9,7 @@ Calliopi의 가장 아래 계층입니다. 다른 패키지를 참조하지 않�
 | `@calliopi/core/types` | `RunProgram`, `PtyRunResult` |
 | `@calliopi/core/capture` | 출력을 받는 실행기 `Capture`, 기본 구현 `capture(timeoutMs)` (시간 제한, 프롬프트 금지) |
 | `@calliopi/core/pr-lookup` | 현재 브랜치가 속한 PR 조회 `lookupPulls` |
-| `@calliopi/core/usage` | 구독 사용량 strategy(`claude`, `codex`, `cursor`), `fetchUsage`, `defaultEnv` |
+| `@calliopi/core/usage` | 구독 사용량 strategy(`claude`, `codex`, `cursor`, `agy`), `fetchUsage`, `defaultEnv`; provider CLI 로그인 상태 `checkCli`, `checkClis`, `CLI_CHECKS` |
 | `@calliopi/core/multiplexer` | 터미널 멀티플렉서 strategy(`rex`, `herdr`, `tmux`), `detectMultiplexer`, `openSidePane` |
 | `@calliopi/core/agents` | 서브에이전트 기록: 레지스트리(`createAgent`, `postInbox`, `writeResult`), 예산과 상속(`budgetFor`, `remaining`, `exceeded`), goal(`moveGoal`, `listGoals`, `planPrune`), 역할 카탈로그(`parseRole`, `mergeCatalog`, `roleGuidelines`), 위임 규칙(`mayDelegate`, `resolveModel`, `resolveTools`), 종료 분류(`classifyEnd`), 요청 델타 기록(`encodeRequest`, `decodeRequests`), tree(`buildTree`, `treeRows`) |
 | `@calliopi/core/notes` | 세션 메모: `appendNote`, `readNotes`, `formatNotes`. `<Pi agent dir>/calliopi-notes.jsonl`에 한 줄에 하나씩(0600) |
@@ -87,12 +87,17 @@ provider마다 `UsageStrategy`(`fetch(env) → UsageSnapshot`)를 하나씩 둡�
 |---|---|---|
 | Claude | Pi의 Anthropic OAuth 로그인 → `~/.claude/.credentials.json` → macOS Keychain `Claude Code-credentials` | `api/oauth/usage`: 5시간·주간, **모델별 주간 한도(Fable 등, 비활성도 표시)**, 추가 사용 / `api/oauth/profile`: 요금제 |
 | Codex | `$CODEX_HOME/auth.json` (ChatGPT 로그인) | `wham/usage`: 5시간·주간 창, 추가 모델 한도, 크레딧, 요금제 |
+| Antigravity | 없음 (`agy`가 자기 로그인을 씁니다) | `agy usage --json`: 모델 그룹별 주간 한도의 남은 비율(`remaining_fraction`)을 사용 비율로 바꾼 값과 리셋 시각. `agy`가 PATH에 없으면 `missing` |
 | Cursor | Cursor 앱 `state.vscdb`의 `cursorAuth/accessToken` (`sqlite3 -readonly`) | OpenUsage와 같은 행을 퍼센트로: **전체**(`totalPercentUsed`, 결제 주기 리셋). 통합 요금제(Cursor·X·Grok)면 주간 풀 대비 **제품별(Grok Bot, Cursor)** 퍼센트(OpenUsage에는 없는 추가 행), 월 추가 사용, 크레딧 잔액. 별도 요금제면 Cursor 모델·기타 모델, **Grok Bot**(`GetSandUsageStatus`), 결제 주기의 추가 사용 |
 
 - **읽기만 합니다.** 다른 도구의 토큰을 갱신하지 않습니다(갱신하면 그 도구의 로그인이 무효가 될 수 있음). 만료되면 그 도구를 한 번 실행하라고 안내합니다. Pi 로그인은 Pi가 직접 갱신합니다.
 - 모든 지표에 리셋 시각(`resetsAt`)과 창 길이(`periodMs`)가 있으면 담습니다.
 - 한 provider가 실패해도 나머지는 그대로 나오고, 실패한 provider는 `error`에 이유를 담습니다.
 - 파일·명령·HTTP는 `UsageEnv`로 주입합니다. 테스트는 가짜 환경을 씁니다.
+
+### CLI 로그인 상태
+
+`checkCli(id, env)`는 provider CLI가 PATH에 있는지 확인하고, `--version`과 그 CLI의 상태 명령을 동시에 실행합니다. 반환하는 `CliStatus.auth`는 `ok`, `unconfirmed`, `missing`, `timeout` 중 하나입니다. **로그인된 응답의 형태만** `ok`로 인정하고(`claudeLogin`, `codexLogin`, `cursorLogin`, `agyLogin`), 나머지는 `unconfirmed`로 분류하며 출력 첫 줄을 `output`에 담습니다. 이때 이메일과 토큰은 가립니다. 로그아웃된 응답과 형식만 바뀐 응답은 구분할 수 없으므로, 로그아웃됨으로 단정하지 않습니다. 응답은 stdout을 먼저 읽고, 거기서 찾지 못하면 stderr를 읽습니다(codex는 stderr로 답합니다). 명령별 판정 기준은 `lib/usage/status.ts` 상단 주석에 있습니다.
 
 ## 기본 도구: web_fetch
 
