@@ -3,9 +3,10 @@
 Calliopi 문서 사이트(VitePress)의 원본입니다. `main`에 push하면 <https://jaeyeol-yee.github.io/calliopi/>로 배포됩니다. 이 파일은 사이트에 싣지 않습니다.
 
 ```bash
-npm run docs:dev      # 로컬 서버 (저장하면 바로 반영)
-npm run docs:build    # 빌드 + 링크·앵커 검사
-npm test -w @calliopi/docs   # 링크 해석 규칙 테스트
+npm run docs:dev         # 로컬 서버 (저장하면 바로 반영)
+npm run docs:build       # 빌드 + 링크·앵커 검사
+npm run docs:i18n:check  # 번역 쌍의 섹션 구조 검사
+npm test -w @calliopi/docs
 ```
 
 ## 무엇이 어디에 있나
@@ -35,6 +36,17 @@ npm test -w @calliopi/docs   # 링크 해석 규칙 테스트
   - 앵커는 GitHub가 만드는 형태 그대로 씁니다(소문자, 문장 부호 제거, 공백은 `-`). 한글은 그대로 둡니다.
 - **새 README를 사이트에 실으려면** `site-map.ts`의 목록(`PACKAGE_MIRRORS`, `DEV_MIRRORS`)에 추가하고, `ko/packages/` 또는 `ko/dev/`에 `@include` 자리표시를 만듭니다.
 - **깨진 링크는 빌드를 실패시킵니다.** 없는 페이지로 가는 링크와 없는 `#앵커`로 가는 링크가 모두 실패입니다. 제목을 바꾸면 그 앵커를 쓰는 링크도 함께 고칩니다.
+
+## 번역 쌍 검사
+
+[`i18n-pairs.json`](i18n-pairs.json)에 등록된 영어·한국어 문서만 검사합니다. 현재는 설치 문서 한 쌍입니다. 양쪽에 꼭 있어야 하는 섹션은 제목 바로 위에 같은 ID를 붙입니다. ID는 제목을 번역하거나 고쳐도 바꾸지 않습니다.
+
+```md
+<!-- i18n:verify-install -->
+## 설치 확인
+```
+
+섹션을 추가하거나 삭제할 때는 양쪽 문서에 반영하세요. `npm run docs:i18n:check`와 문서 CI는 누락·중복 ID를 검사합니다. 설치처럼 읽는 순서가 중요하면 `ordered: true`로 등록해 순서도 검사합니다. 표시하지 않은 섹션과 번역 내용 자체는 검사하지 않습니다.
 
 ## 코드 예시
 

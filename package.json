@@ -54,6 +54,7 @@
     "bench:test": "tsc -p bench && node --test bench/test/*.test.ts",
     "docs:dev": "npm run dev -w @calliopi/docs",
     "docs:build": "npm run build -w @calliopi/docs",
+    "docs:i18n:check": "node docs/scripts/check-i18n.ts",
     "docs:preview": "npm run preview -w @calliopi/docs"
   }
 }

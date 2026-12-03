@@ -66,6 +66,7 @@ jobs:
       # The site needs no native module (node-pty): skip install scripts.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test -w @calliopi/docs
+      - run: npm run docs:i18n:check
       # VitePress caches dependency pre-bundling here; keyed on the lockfile and the site config.
       - uses: actions/cache@v4
         with:
