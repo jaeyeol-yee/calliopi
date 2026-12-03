@@ -69,3 +69,10 @@ test('formatResetAt: local month/day and 24-hour time', () => {
   const d = new Date(2026, 10, 30, 9, 5);
   assert.equal(formatResetAt(d.getTime()), '11/30 09:05');
 });
+
+test('renderGauges: a provider still loading gets its box with a loading line', () => {
+  const lines = renderGauges([{ id: 'codex', label: 'Codex', metrics: [], fetchedAt: 0 }], 40, NOW, undefined, new Set(['codex']));
+  assert.equal(lines.length, 3);
+  assert.match(lines[0]!, /Codex/);
+  assert.match(lines[1]!, /불러오는 중…/);
+});

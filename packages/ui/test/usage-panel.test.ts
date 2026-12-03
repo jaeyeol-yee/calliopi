@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { visibleWidth } from '@earendil-works/pi-tui';
 import type { CliStatus } from '@calliopi/core/usage';
-import { authCell, panelLines, parseArgs, renderStatus, tabTitle } from '#lib/usage-panel.ts';
+import { EachLoad, authCell, panelLines, parseArgs, renderStatus, tabTitle } from '#lib/usage-panel.ts';
 
 test('panel frame and /cl-usage arguments', () => {
   const panel = panelLines(['a', '한글'], 20, 'r 새로고침');
@@ -43,4 +43,47 @@ test('status tab: one row per CLI, columns lined up, every login state worded', 
   ]);
   for (const line of renderStatus(rows, 30)) assert.ok(visibleWidth(line) <= 30, line);
   assert.equal(authCell(status({ detail: undefined })), '✓ 로그인됨');
+});
+
+test('status tab: a CLI still being checked says so instead of a login state', () => {
+  const lines = renderStatus([status({ version: '2.1.334' }), status({ id: 'codex', label: 'Codex', auth: 'unconfirmed' })], 120, undefined, new Set(['codex']));
+  assert.equal(lines[1], 'Claude Code  2.1.334  ✓ 로그인됨');
+  assert.equal(lines[2], 'Codex        —        … 확인 중');
+});
+
+test('EachLoad: each provider is shown as it answers, in provider order, and a refresh keeps old values', async () => {
+  const gates = new Map<string, (v: string) => void>();
+  let renders = 0;
+  let calls = 0;
+  const load = new EachLoad<string>(['claude', 'codex'], (id) => { calls++; return new Promise((resolve) => gates.set(id, resolve)); }, () => renders++, () => 42);
+  const rows = () => load.rows((id) => `…${id}`);
+  load.start();
+  assert.deepEqual(rows(), ['…claude', '…codex']);
+  assert.deepEqual([...load.waiting()], ['claude', 'codex']);
+  load.start(); // ignored while loading
+  assert.equal(calls, 2);
+
+  gates.get('codex')!('codex v1');
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(rows(), ['…claude', 'codex v1'], 'the fast one shows without waiting for the slow one');
+  assert.equal(load.done, 1);
+  assert.equal(load.fetchedAt, 0);
+
+  gates.get('claude')!('claude v1');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(load.loading, false);
+  assert.equal(load.fetchedAt, 42);
+
+  load.start();
+  assert.deepEqual([...load.waiting()], [], 'old values stay on screen while refreshing');
+  assert.deepEqual(rows(), ['claude v1', 'codex v1']);
+  assert.ok(renders >= 4);
+});
+
+test('EachLoad: a rejected provider stops loading without hiding the others', async () => {
+  const load = new EachLoad<string>(['claude', 'codex'], async (id) => { if (id === 'codex') throw new Error('boom'); return id; }, () => {});
+  load.start();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(load.loading, false);
+  assert.deepEqual(load.rows(() => '-'), ['claude', '-']);
 });

@@ -9,9 +9,9 @@ import path from 'node:path';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { matchesKey } from '@earendil-works/pi-tui';
-import { PROVIDER_IDS, checkClis, defaultEnv, fetchUsage, type CliStatus, type ProviderId, type UsageSnapshot } from '@calliopi/core/usage';
+import { CLI_CHECKS, PROVIDER_IDS, STRATEGIES, checkCli, checkClis, defaultEnv, fetchUsage, type CliStatus, type ProviderId, type UsageSnapshot } from '@calliopi/core/usage';
 import { renderGauges, type GaugePaint } from '#lib/gauge.ts';
-import { STATUS_WORDS, TABS, panelLines, parseArgs, renderStatus, tabTitle, type StatusPaint, type UsageTab } from '#lib/usage-panel.ts';
+import { EachLoad, STATUS_WORDS, TABS, panelLines, parseArgs, renderStatus, tabTitle, type StatusPaint, type UsageTab } from '#lib/usage-panel.ts';
 
 // Global preference: <agentDir>/calliopi-ui.json → { "usage": { "providers": ["claude", "codex", "cursor", "agy"] } }
 const configFile = () => path.join(getAgentDir(), 'calliopi-ui.json');
@@ -42,8 +42,14 @@ const statusPaint = (theme: Theme): StatusPaint => ({
   error: (s) => theme.fg('error', s),
 });
 
-/** One tab's data: loaded on first view, reloaded with `r`. */
-interface TabData<T> { value?: T; loading: boolean; fetchedAt: number }
+const usagePlaceholder = (id: ProviderId): UsageSnapshot => ({ id, label: STRATEGIES[id].label, metrics: [], fetchedAt: 0 });
+const statusPlaceholder = (id: ProviderId): CliStatus => {
+  const { label, command, login } = CLI_CHECKS[id];
+  return { id, label, command, login, auth: 'unconfirmed', checkedAt: 0 };
+};
+const failed = (id: ProviderId, error: unknown): UsageSnapshot => ({
+  ...usagePlaceholder(id), error: error instanceof Error ? error.message : String(error), fetchedAt: Date.now(),
+});
 
 export default function (pi: ExtensionAPI) {
   pi.registerCommand('cl-usage', {
@@ -67,16 +73,11 @@ export default function (pi: ExtensionAPI) {
       await ctx.ui.custom<void>((tui, theme, _keys, done) => {
         let tab: UsageTab = firstTab;
         let closed = false;
-        const usage: TabData<UsageSnapshot[]> = { loading: false, fetchedAt: 0 };
-        const status: TabData<CliStatus[]> = { loading: false, fetchedAt: 0 };
-        const load = <T>(data: TabData<T>, fetch: () => Promise<T>) => {
-          if (data.loading) return;
-          data.loading = true;
-          tui.requestRender();
-          void fetch().then((value) => { data.value = value; data.fetchedAt = Date.now(); })
-            .finally(() => { data.loading = false; if (!closed) tui.requestRender(); });
-        };
-        const refresh = () => (tab === 'usage' ? load(usage, async () => shown(await fetchUsage(ids, env))) : load(status, () => checkClis(ids, env)));
+        // Each provider is drawn as soon as it answers; the slowest one no longer holds up the rest.
+        const changed = () => { if (!closed) tui.requestRender(); };
+        const usage = new EachLoad<UsageSnapshot>(ids, (id) => STRATEGIES[id].fetch(env).catch((e: unknown) => failed(id, e)), changed);
+        const status = new EachLoad<CliStatus>(ids, (id) => checkCli(id, env), changed);
+        const refresh = () => (tab === 'usage' ? usage : status).start();
         const current = () => (tab === 'usage' ? usage : status);
         const select = (next: UsageTab) => {
           if (next === tab) return;
@@ -97,12 +98,15 @@ export default function (pi: ExtensionAPI) {
           render(width: number) {
             const inner = Math.max(10, width - 4);
             const data = current();
-            const loadingLine = [theme.fg('dim', tab === 'usage' ? '불러오는 중…' : 'CLI 상태 확인 중…')];
+            const snapshots = shown(usage.rows(usagePlaceholder));
             const body = tab === 'usage'
-              ? (usage.value ? renderGauges(usage.value, inner, Date.now(), gaugePaint(theme)) : loadingLine)
-              : (status.value ? renderStatus(status.value, inner, statusPaint(theme)) : loadingLine);
+              ? snapshots.length
+                ? renderGauges(snapshots, inner, Date.now(), gaugePaint(theme), usage.waiting())
+                : [theme.fg('dim', '표시할 provider가 없습니다')]
+              : renderStatus(status.rows(statusPlaceholder), inner, statusPaint(theme), status.waiting());
             const time = data.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString() : '';
-            const footer = theme.fg('dim', `${data.loading ? '갱신 중…' : time ? `${time} 기준` : ''}  Tab 탭 전환 · r 새로고침 · Esc 닫기`.trim());
+            const progress = `${data.fetchedAt ? '갱신 중' : '불러오는 중'} ${data.done}/${data.total}`;
+            const footer = theme.fg('dim', `${data.loading ? progress : time ? `${time} 기준` : ''}  Tab 탭 전환 · r 새로고침 · Esc 닫기`.trim());
             const paint = { border: (x: string) => theme.fg('borderMuted', x), title: (x: string) => theme.fg('accent', theme.bold(x)), dim: (x: string) => theme.fg('dim', x) };
             return panelLines(['', ...body, ''], width, footer, paint, tabTitle(tab, paint));
           },

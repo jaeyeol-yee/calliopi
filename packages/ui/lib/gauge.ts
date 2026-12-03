@@ -99,7 +99,7 @@ const padStart = (s: string, w: number) => ' '.repeat(Math.max(0, w - visibleWid
  *
  * Columns line up across boxes.
  */
-export function renderGauges(snapshots: readonly UsageSnapshot[], width: number, now: number, paint: GaugePaint = PLAIN_GAUGE): string[] {
+export function renderGauges(snapshots: readonly UsageSnapshot[], width: number, now: number, paint: GaugePaint = PLAIN_GAUGE, loading: ReadonlySet<string> = new Set()): string[] {
   const inner = Math.max(MIN_BAR + 10, width - 4); // "│ " + row + " │"
   const metrics = snapshots.flatMap((s) => s.metrics);
   const labelW = Math.max(6, ...metrics.map((m) => visibleWidth(m.label)));
@@ -138,7 +138,8 @@ export function renderGauges(snapshots: readonly UsageSnapshot[], width: number,
   const lines: string[] = [];
   for (const s of snapshots) {
     lines.push(top(s));
-    if (s.error) lines.push(row(paint.error(`! ${s.error}`)));
+    if (loading.has(s.id)) lines.push(row(paint.dim('불러오는 중…')));
+    else if (s.error) lines.push(row(paint.error(`! ${s.error}`)));
     else if (!s.metrics.length) lines.push(row(paint.dim('표시할 한도가 없습니다')));
     for (const m of s.metrics) {
       const reset = resetText(m);

@@ -67,13 +67,63 @@ export function authCell(s: CliStatus, paint: StatusPaint = PLAIN_STATUS): strin
  *   Claude Code  2.1.334     ✓ claude.ai Max
  *   Antigravity  1.5.22      ✗ 로그인 확인 안 됨 · agy (처음 실행할 때 로그인) · "…"
  */
-export function renderStatus(statuses: readonly CliStatus[], width: number, paint: StatusPaint = PLAIN_STATUS): string[] {
+export function renderStatus(statuses: readonly CliStatus[], width: number, paint: StatusPaint = PLAIN_STATUS, loading: ReadonlySet<ProviderId> = new Set()): string[] {
   const labelW = Math.max(3, ...statuses.map((s) => visibleWidth(s.label)));
   const versionW = Math.max(2, ...statuses.map((s) => visibleWidth(s.version ?? '')));
   const pad = (text: string, w: number) => text + ' '.repeat(Math.max(0, w - visibleWidth(text)));
   const row = (label: string, version: string, auth: string) => truncateToWidth(`${pad(label, labelW)}  ${pad(version, versionW)}  ${auth}`, width);
   return [
     paint.dim(row('CLI', '버전', '인증')),
-    ...statuses.map((s) => row(paint.title(s.label), s.version ? s.version : paint.dim('—'), authCell(s, paint))),
+    ...statuses.map((s) => row(paint.title(s.label), s.version ? s.version : paint.dim('—'), loading.has(s.id) ? paint.dim('… 확인 중') : authCell(s, paint))),
   ];
+}
+
+/**
+ * Loads each provider on its own, so the panel draws each one as it answers instead of waiting for
+ * the slowest. While a refresh runs, the previous value of a provider stays until its new one comes.
+ */
+export class EachLoad<T> {
+  readonly values = new Map<ProviderId, T>();
+  readonly pending = new Set<ProviderId>();
+  fetchedAt = 0;
+  private readonly ids: readonly ProviderId[];
+  private readonly fetchOne: (id: ProviderId) => Promise<T>;
+  private readonly changed: () => void;
+  private readonly now: () => number;
+
+  constructor(ids: readonly ProviderId[], fetchOne: (id: ProviderId) => Promise<T>, changed: () => void, now: () => number = Date.now) {
+    this.ids = ids;
+    this.fetchOne = fetchOne;
+    this.changed = changed;
+    this.now = now;
+  }
+
+  get loading(): boolean { return this.pending.size > 0; }
+  get done(): number { return this.ids.length - this.pending.size; }
+  get total(): number { return this.ids.length; }
+
+  /** Start loading every provider; ignored while a load is running. */
+  start(): void {
+    if (this.loading || !this.ids.length) return;
+    for (const id of this.ids) this.pending.add(id);
+    this.changed();
+    for (const id of this.ids) {
+      // A rejected fetch keeps the provider's previous value; fetchOne should turn errors into a value.
+      void this.fetchOne(id).then((value) => { this.values.set(id, value); }, () => {}).finally(() => {
+        this.pending.delete(id);
+        if (!this.pending.size) this.fetchedAt = this.now();
+        this.changed();
+      });
+    }
+  }
+
+  /** Values in provider order; a provider not loaded yet gets its placeholder. */
+  rows(placeholder: (id: ProviderId) => T): T[] {
+    return this.ids.map((id) => this.values.get(id) ?? placeholder(id));
+  }
+
+  /** Providers that are loading with nothing to show yet. */
+  waiting(): Set<ProviderId> {
+    return new Set([...this.pending].filter((id) => !this.values.has(id)));
+  }
 }
