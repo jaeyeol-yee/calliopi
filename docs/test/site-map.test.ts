@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REPO, githubSlug, pageSource, resolveLink, sitePath } from '#vitepress/site-map.ts';
+import { REPO, githubSlug, pageSource, resolveLink, sitePath, legacyPage } from '#vitepress/site-map.ts';
 
-test('a repository file the site shows → its page; docs pages by their (rewritten) URL', () => {
-  assert.equal(sitePath('packages/ui/README.md'), '/packages/ui');
-  assert.equal(sitePath('CONTRIBUTING.md'), '/dev/contributing');
-  assert.equal(sitePath('docs/cloud.md'), '/dev/cloud');
+test('repository files resolve to published pages in the right locale', () => {
+  assert.equal(sitePath('packages/ui/README.md'), '/ko/packages/ui');
+  assert.equal(sitePath('CONTRIBUTING.md'), '/ko/dev/contributing');
+  assert.equal(sitePath('docs/cloud.md'), '/ko/dev/cloud');
+  assert.equal(sitePath('docs/ko/start/what-is.md'), '/ko/start/what-is');
+  assert.equal(sitePath('docs/ko/index.md'), '/ko/');
   assert.equal(sitePath('docs/guide/what-is.md'), '/guide/what-is');
   assert.equal(sitePath('docs/index.md'), '/');
   assert.equal(sitePath('docs/README.md'), undefined, 'excluded from the site');
@@ -13,23 +15,33 @@ test('a repository file the site shows → its page; docs pages by their (rewrit
   assert.equal(sitePath('scripts/cloud-setup.sh'), undefined);
 });
 
-test('the source file of a page: a mirror reads its README, a rewritten page its original file', () => {
-  assert.equal(pageSource('packages/ui.md'), 'packages/ui/README.md');
-  assert.equal(pageSource('dev/contributing.md'), 'CONTRIBUTING.md');
-  assert.equal(pageSource('dev/cloud.md'), 'docs/cloud.md');
+test('the source file of a page: a mirror reads its README', () => {
+  assert.equal(pageSource('ko/packages/ui.md'), 'packages/ui/README.md');
+  assert.equal(pageSource('ko/dev/contributing.md'), 'CONTRIBUTING.md');
+  assert.equal(pageSource('ko/dev/cloud.md'), 'docs/ko/dev/cloud.md');
+  assert.equal(pageSource('ko/start/what-is.md'), 'docs/ko/start/what-is.md');
   assert.equal(pageSource('guide/what-is.md'), 'docs/guide/what-is.md');
+});
+
+test('previous English and Korean routes are kept, except the repurposed root', () => {
+  assert.equal(legacyPage('guide/getting-started.md'), 'en/guide/getting-started.md');
+  assert.equal(legacyPage('index.md'), 'en/index.md');
+  assert.equal(legacyPage('ko/index.md'), undefined);
+  assert.equal(legacyPage('ko/reference/commands.md'), 'reference/commands.md');
+  assert.equal(legacyPage('ko/dev/cloud.md'), 'dev/cloud.md');
 });
 
 test('links resolve against the file they are written in', () => {
   // A README linking a sibling README (shown) and a notes file (not shown).
-  assert.equal(resolveLink('../core/README.md#구독-사용량', 'packages/ui/README.md'), '/packages/core#구독-사용량');
+  assert.equal(resolveLink('../core/README.md#구독-사용량', 'packages/ui/README.md'), '/ko/packages/core#구독-사용량');
   assert.equal(resolveLink('../../notes/research/session-smell-triggers.md', 'packages/calliopi-agents/README.md'),
     `${REPO}/blob/main/notes/research/session-smell-triggers.md`);
   assert.equal(resolveLink('docs/status-tracking.md', 'packages/calliopi-fanout/README.md'), `${REPO}/blob/main/packages/calliopi-fanout/docs/status-tracking.md`);
   // A docs page linking outside docs/, and inside docs/ (shown under a rewritten URL).
   assert.equal(resolveLink('../scripts/cloud-setup.sh', 'docs/cloud.md'), `${REPO}/blob/main/scripts/cloud-setup.sh`);
   assert.equal(resolveLink('../../README.md#요구-사항', 'docs/guide/getting-started.md'), `${REPO}/blob/main/README.md#요구-사항`);
-  assert.equal(resolveLink('../cloud.md', 'docs/guide/what-is.md'), '/dev/cloud');
+  assert.equal(resolveLink('../cloud.md', 'docs/guide/what-is.md'), '/ko/dev/cloud');
+  assert.equal(resolveLink('../ko/reference/commands.md', 'docs/guide/what-is.md'), '/ko/reference/commands');
   // Images point at the raw file, even when the site shows a page for the path.
   assert.equal(resolveLink('../../assets/scenarios/cl-run.gif', 'packages/calliopi-workflows/README.md', true), '/scenarios/cl-run.gif');
   assert.equal(resolveLink('a b.png', 'docs/x.md', true), `${REPO}/raw/main/docs/a%20b.png`);

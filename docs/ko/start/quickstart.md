@@ -2,7 +2,7 @@
 
 [설치](./install.md)를 마쳤다면 편집할 프로젝트에서 `pi`를 실행하세요. 대화에 헤더가 어떻게 표시되는지 아래 영상에서 볼 수 있습니다.
 
-![사용자 입력과 모델 응답 앞에 붙는 대화 헤더](../../assets/scenarios/conversation.gif)
+![사용자 입력과 모델 응답 앞에 붙는 대화 헤더](../../../assets/scenarios/conversation.gif)
 
 ## 파일 하나 편집하기
 

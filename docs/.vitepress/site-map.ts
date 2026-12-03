@@ -46,35 +46,38 @@ export const SCENARIOS = 'assets/scenarios';
 
 export const MIRRORS: readonly Mirror[] = [...PACKAGE_MIRRORS, ...DEV_MIRRORS];
 
-/** Pages under docs/ whose URL differs from their file (VitePress `rewrites`): the file stays put. */
-export const REWRITES: Readonly<Record<string, string>> = { 'cloud.md': 'dev/cloud.md' };
+export function pageUrl(file: string): string {
+  return `/${file.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`;
+}
+
+/** Old public URLs; the root is intentionally the new English home. */
+export function legacyPage(file: string): string | undefined {
+  if (file === 'ko/index.md') return undefined;
+  if (file.startsWith('ko/')) return file.slice(3);
+  if (['index.md', 'guide/what-is.md', 'guide/getting-started.md'].includes(file)) return `en/${file}`;
+}
 
 const toPosix = (p: string) => p.split(path.sep).join('/');
 
-/** The docs/ file of a page (repo-relative), for a page path as VitePress reports it (after `rewrites`). */
+/** The docs/ file of a page (repo-relative), for a page path as VitePress reports it. */
 export function pageFile(relativePath: string): string {
-  const original = Object.entries(REWRITES).find(([, to]) => to === relativePath)?.[0];
-  return `docs/${original ?? relativePath}`;
+  return `docs/${relativePath}`;
 }
 
 /** The repository file a page's Markdown comes from (repo-relative): a mirror's README, else its docs/ file. */
 export function pageSource(relativePath: string): string {
   const page = relativePath.replace(/\.md$/, '');
-  const mirror = MIRRORS.find((m) => m.page === page);
-  if (mirror) return mirror.source;
-  const original = Object.entries(REWRITES).find(([, to]) => to === relativePath)?.[0];
-  return `docs/${original ?? relativePath}`;
+  return MIRRORS.find((m) => `ko/${m.page}` === page)?.source ?? pageFile(relativePath);
 }
 
 /** Site path ("/packages/ui") of a repository file, or undefined when the site does not show it. */
 export function sitePath(repoFile: string): string | undefined {
   const mirror = MIRRORS.find((m) => m.source === repoFile);
-  if (mirror) return `/${mirror.page}`;
+  if (mirror) return `/ko/${mirror.page}`;
   if (!repoFile.startsWith('docs/') || !repoFile.endsWith('.md')) return undefined;
   const inDocs = repoFile.slice('docs/'.length);
   if (inDocs.startsWith('.vitepress/') || inDocs === 'README.md') return undefined;
-  const page = (REWRITES[inDocs] ?? inDocs).replace(/\.md$/, '');
-  return `/${page === 'index' ? '' : page.replace(/\/index$/, '/')}`;
+  return pageUrl(inDocs === 'cloud.md' ? 'ko/dev/cloud.md' : inDocs);
 }
 
 /**

@@ -1,7 +1,7 @@
 // Generate the reference pages from the source, before the site is built:
-//   docs/reference/commands.md  every /cl-* command: what each extension registers with pi.registerCommand
-//   docs/reference/tools.md     every model tool: pi.registerTool (name, description, parameter schema)
-//   docs/reference/api/<pkg>.md every public export of @calliopi/core and @calliopi/ui, read with TypeScript
+//   docs/ko/reference/commands.md  every /cl-* command registered with Pi
+//   docs/ko/reference/tools.md     every model tool registered with Pi
+//   docs/ko/reference/api/<pkg>.md public workspace exports read with TypeScript
 // The extensions are loaded with a stand-in `pi` that records what they register and ignores the rest,
 // so the pages show exactly the text Pi (and the model) gets. The output is not committed (.gitignore).
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import ts from 'typescript';
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.resolve(DOCS, '..');
-const OUT = path.join(DOCS, 'reference');
+const OUT = path.join(DOCS, 'ko', 'reference');
 const GENERATED = '<!-- 생성된 파일: docs/scripts/gen-reference.ts. 고치려면 소스(등록 코드, doc comment)를 고칩니다. -->';
 
 // ---- commands and tools ---------------------------------------------------------------------------
@@ -198,7 +198,7 @@ export function apiPage(pkg: string, modules: readonly ApiModule[], intro: strin
     ...modules.flatMap((m) => [
       `## \`${m.specifier}\``,
       '',
-      `소스: [\`${m.file}\`](../../../${m.file})`,
+      `소스: [\`${m.file}\`](../../../../${m.file})`,
       '',
       '| 이름 | 종류 | 요약 |',
       '|---|---|---|',
@@ -232,7 +232,7 @@ export async function generate(): Promise<string[]> {
     fs.mkdirSync(path.dirname(path.join(OUT, file)), { recursive: true });
     fs.writeFileSync(path.join(OUT, file), text);
   }
-  return pages.map(([file]) => `docs/reference/${file}`);
+  return pages.map(([file]) => `docs/ko/reference/${file}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

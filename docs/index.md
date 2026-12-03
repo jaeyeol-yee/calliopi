@@ -3,30 +3,30 @@ layout: home
 
 hero:
   name: Calliopi
-  text: Pi에서 파일을 편집하고 작업을 나눠 맡기세요
-  tagline: 터미널을 떠나지 않고 명령을 실행하고 결과를 확인할 수 있습니다.
+  text: A modular local harness on top of Pi
+  tagline: Like the music beside a carousel, it gives Pi's many features one flow and one feel.
   actions:
     - theme: brand
-      text: 시작하기
-      link: /start/install
+      text: Get started
+      link: /guide/getting-started
     - theme: alt
-      text: Calliopi란
-      link: /start/what-is
+      text: What is Calliopi?
+      link: /guide/what-is
     - theme: alt
       text: GitHub
       link: https://github.com/jaeyeol-yee/calliopi
 
 features:
-  - title: 서브에이전트
-    details: 모델이 맡긴 일마다 자식 Pi가 계약(과제, 완료 조건, 예산)대로 일하고 결과를 보고합니다. /cl-agents로 각 자식의 화면을 봅니다.
-  - title: Cursor Cloud 팬아웃
-    details: 독립적인 작업을 Cursor Cloud Agents에 나눠 보내고, 상태와 PR을 백그라운드에서 추적합니다.
-  - title: 파일 편집과 명령 실행
-    details: /cl-edit로 fzf에서 파일을 골라 Vim으로 편집하고, /cl-log로 커밋과 diff를 탐색합니다. /cl-run은 명령을 옆 pane에서 실행합니다.
-  - title: 사용자에게 묻기
-    details: ask_user 도구로 선택지와 레이아웃 미리보기가 있는 질문을 Pi 화면에서 바로 받습니다.
-  - title: 구독 사용량과 CLI 상태
-    details: /cl-usage가 Claude·Codex·Cursor·Antigravity 사용량과 각 CLI의 로그인 상태를 보여 줍니다.
-  - title: 플러그인 개발 도구
-    details: plugsmith로 Pi, Claude Code, Codex, Cursor용 플러그인 하나를 만들고 검사하고 설치합니다.
+  - title: Subagents
+    details: Each task a model hands off runs in a child Pi under a contract (task, done condition, budget) and reports back. /cl-agents shows each child's screen.
+  - title: Cursor Cloud fan-out
+    details: Send independent tasks to Cursor Cloud Agents and track their status and pull requests in the background.
+  - title: Floating terminal workflows
+    details: /cl-edit picks a file with fzf and opens it in Vim; /cl-log walks commits and diffs; /cl-run runs a command in a side pane.
+  - title: Asking the user
+    details: The ask_user tool asks questions with choices and layout previews, answered in Pi's screen.
+  - title: Usage and CLI status
+    details: /cl-usage shows Claude, Codex, Cursor and Antigravity usage as gauges, and each CLI's install and login state.
+  - title: Plugin tooling
+    details: plugsmith creates, lints and installs one plugin for Pi, Claude Code, Codex and Cursor.
 ---

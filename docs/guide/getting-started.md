@@ -11,4 +11,4 @@ pi install "$PWD"
 
 Pi loads Calliopi from this directory. Start a new Pi session or type `/reload` in a running session. Type `/cl-` in Pi: if `/cl-usage` and `/cl-edit` appear in the suggestions, the extensions are loaded.
 
-See the [quickstart](../../start/quickstart.md) or [command reference](../../reference/commands.md) for what to try next. Both are in Korean.
+See the [quickstart](../ko/start/quickstart.md) or [command reference](../ko/reference/commands.md) for what to try next. Both are in Korean.

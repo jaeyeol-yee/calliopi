@@ -17,6 +17,6 @@ bench/.out/
 docs/.vitepress/cache/
 
 # docs/scripts/gen-reference.ts output (regenerated before every docs build)
-docs/reference/commands.md
-docs/reference/tools.md
-docs/reference/api/
+docs/ko/reference/commands.md
+docs/ko/reference/tools.md
+docs/ko/reference/api/
