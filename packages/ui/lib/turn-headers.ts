@@ -135,11 +135,62 @@ export interface HeaderPaint {
   rule: (s: string) => string;
   icon: (s: string) => string;
   label: (s: string) => string;
+  /** The time at the right end of the rule; defaults to the rule's paint. */
+  stamp?: (s: string) => string;
 }
 export const NO_PAINT: HeaderPaint = { rule: (s) => s, icon: (s) => s, label: (s) => s };
 
-/** Header rows at `width`, aligned with the message content's left/right padding. */
-export function headerLines(icon: string, label: string, width: number, style: HeaderStyle, pad = 1, paint: HeaderPaint = NO_PAINT): string[] {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** `17:42:10`, or `12/02 17:42:10` when not today (local time). */
+export function clockText(at: number, now = Date.now()): string {
+  const d = new Date(at), today = new Date(now);
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  const sameDay = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+  return sameDay ? time : `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${time}`;
+}
+
+/** `0.8초`, `12초`, `1분 05초`, `1시간 02분`. */
+export function durationText(ms: number): string {
+  const s = Math.max(0, ms) / 1000;
+  if (s < 10) return `${(Math.floor(s * 10) / 10).toFixed(1)}초`;
+  if (s < 60) return `${Math.floor(s)}초`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}분 ${pad2(Math.floor(s % 60))}초`;
+  return `${Math.floor(m / 60)}시간 ${pad2(m % 60)}분`;
+}
+
+/**
+ * Time forms for a header, widest first: with the duration, then the time alone. Empty without a
+ * usable time. The header shows the widest that fits.
+ */
+export function stampForms(at: number | undefined, durationMs?: number, now = Date.now()): string[] {
+  if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0) return [];
+  const clock = clockText(at, now);
+  return typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0
+    ? [`${clock} · ${durationText(durationMs)}`, clock] : [clock];
+}
+
+/**
+ * A rule `length` cells wide with a time at its right end: `───── 17:42:10 ─`. The time sits inside
+ * the rule, so copying the line gives rule characters and the time, never a run of spaces.
+ */
+export function stampedRule(length: number, forms: readonly string[], paint: HeaderPaint = NO_PAINT): string {
+  const n = Math.max(0, Math.floor(length));
+  for (const form of forms) {
+    const clean = form.replace(/[\x00-\x1f\x7f]/g, ' ');
+    const tail = visibleWidth(clean) + 3; // ' ' + time + ' ─'
+    if (n - tail < 3) continue; // keep a few rule cells before the time
+    return `${paint.rule(`${'─'.repeat(n - tail)} `)}${(paint.stamp ?? paint.rule)(clean)}${paint.rule(' ─')}`;
+  }
+  return paint.rule('─'.repeat(n));
+}
+
+/**
+ * Header rows at `width`, aligned with the message content's left/right padding. `stamp`: time
+ * forms (stampForms), drawn at the right end of the top rule (full) or of the line (compact).
+ */
+export function headerLines(icon: string, label: string, width: number, style: HeaderStyle, pad = 1, paint: HeaderPaint = NO_PAINT, stamp: readonly string[] = []): string[] {
   if (style === 'off') return [];
   const lead = ' '.repeat(Math.max(0, pad));
   const inner = Math.max(1, Math.floor(width) - 2 * Math.max(0, pad));
@@ -148,10 +199,10 @@ export function headerLines(icon: string, label: string, width: number, style: H
   const title = `${paint.icon(cleanIcon)} ${paint.label(cleanLabel)}`;
   if (style === 'compact') {
     const used = visibleWidth(`── ${cleanIcon} ${cleanLabel} `);
-    return [`${lead}${paint.rule('── ')}${title} ${paint.rule('─'.repeat(Math.max(1, inner - used)))}`];
+    return [`${lead}${paint.rule('── ')}${title} ${stampedRule(Math.max(1, inner - used), stamp, paint)}`];
   }
   const rule = `${lead}${paint.rule('─'.repeat(inner))}`;
-  return [rule, `${lead}${title}`, rule];
+  return [`${lead}${stampedRule(inner, stamp, paint)}`, `${lead}${title}`, rule];
 }
 
 /** Marker stored on a patched prototype so a reload replaces the hook instead of wrapping twice. */

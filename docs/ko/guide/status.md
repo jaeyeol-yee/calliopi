@@ -16,4 +16,4 @@
 
 ## 대화 기록 헤더와 thinking 테두리
 
-`/cl-headers compact`는 대화 헤더를 한 줄로 줄이고, `/cl-headers off`는 헤더를 숨깁니다. 모델의 사고 과정 테두리만 끄려면 `/cl-headers thinking off`를 입력하세요. 표시만 바뀌고 저장된 대화와 모델에 보낸 내용은 그대로입니다.
+`/cl-headers compact`는 대화 헤더를 한 줄로 줄이고, `/cl-headers off`는 헤더를 숨깁니다. 모델의 사고 과정 테두리만 끄려면 `/cl-headers thinking off`를 입력하세요. 헤더 위쪽 선의 오른쪽 끝에는 메시지를 보낸 시각과 Pi 응답에 걸린 시간이 표시되며, `/cl-headers time off`로 숨길 수 있습니다. 표시만 바뀌고 저장된 대화와 모델에 보낸 내용은 그대로입니다.

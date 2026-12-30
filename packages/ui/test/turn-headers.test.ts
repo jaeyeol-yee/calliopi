@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Markdown, visibleWidth } from '@earendil-works/pi-tui';
-import { DEFAULT_CONFIG, LiveTurns, firstText, headerMarkdown, persistedHeaders, withHeader } from '#lib/turn-headers.ts';
+import { DEFAULT_CONFIG, LiveTurns, clockText, durationText, firstText, headerLines, headerMarkdown, persistedHeaders, stampForms, stampedRule, withHeader } from '#lib/turn-headers.ts';
 
 const id = (s: string) => s;
 const theme = { heading: id, link: id, linkUrl: id, code: id, codeBlock: id, codeBlockBorder: id, quote: id, quoteBorder: id, hr: id, listBullet: id, bold: id, italic: id, strikethrough: id, underline: id } as never;
@@ -97,4 +97,40 @@ test('every mode (default): each assistant message (model turn) with text gets o
   assert.equal(live.matches('one'), true);
   assert.equal(live.matches('one-b'), false, 'only the first text block of a message');
   assert.equal(live.matches('two'), true, 'next model turn gets its own header');
+});
+
+test('header time: local clock, the date only when not today, Korean durations', () => {
+  const now = new Date(2026, 11, 2, 18, 0, 0).getTime();
+  assert.equal(clockText(new Date(2026, 11, 2, 9, 5, 7).getTime(), now), '09:05:07');
+  assert.equal(clockText(new Date(2026, 11, 1, 23, 59, 59).getTime(), now), '12/01 23:59:59');
+  assert.equal(clockText(new Date(2025, 11, 2, 9, 0, 0).getTime(), now), '12/02 09:00:00', 'same day, another year');
+  for (const [ms, text] of [[0, '0.0초'], [849, '0.8초'], [9999, '9.9초'], [12_400, '12초'], [65_000, '1분 05초'], [3_720_000, '1시간 02분']] as const) {
+    assert.equal(durationText(ms), text, String(ms));
+  }
+  assert.deepEqual(stampForms(new Date(2026, 11, 2, 17, 42, 15).getTime(), 12_000, now), ['17:42:15 · 12초', '17:42:15']);
+  assert.deepEqual(stampForms(new Date(2026, 11, 2, 17, 42, 15).getTime(), undefined, now), ['17:42:15']);
+  assert.deepEqual(stampForms(undefined), []);
+  assert.deepEqual(stampForms(Number.NaN), []);
+});
+
+test('header time sits inside the rule at its right end; narrower rules drop the duration, then the time', () => {
+  const forms = ['17:42:15 · 12초', '17:42:15'];
+  assert.equal(stampedRule(30, forms), `${'─'.repeat(30 - 18)} 17:42:15 · 12초 ─`);
+  for (const n of [40, 30, 21, 20, 14, 13, 5, 0]) assert.equal(visibleWidth(stampedRule(n, forms)), n, `width ${n}`);
+  assert.match(stampedRule(20, forms), /^─+ 17:42:15 ─$/, 'no room for the duration');
+  assert.equal(stampedRule(13, forms), '─'.repeat(13), 'no room for the time');
+  assert.doesNotMatch(stampedRule(30, forms), / {2}/, 'copying the rule never yields a run of spaces');
+});
+
+test('headerLines with a time: full puts it on the top rule, compact at the end of its line, widths unchanged', () => {
+  const W = 50, forms = ['17:42:15 · 12초', '17:42:15'];
+  const full = headerLines('⛭', 'Pi', W, 'full', 1, undefined, forms);
+  assert.equal(full.length, 3);
+  assert.equal(full[0], ` ${'─'.repeat(48 - 18)} 17:42:15 · 12초 ─`);
+  assert.deepEqual(full.slice(1), [' ⛭ Pi', ` ${'─'.repeat(48)}`]);
+  const compact = headerLines('◉', '사용자', W, 'compact', 1, undefined, forms);
+  assert.equal(compact.length, 1);
+  assert.match(compact[0]!, /^ ── ◉ 사용자 ─+ 17:42:15 · 12초 ─$/);
+  for (const l of [full[0]!, full[2]!, compact[0]!]) assert.equal(visibleWidth(l), W - 1, l); // rules: left pad + content width, as before
+  assert.deepEqual(headerLines('⛭', 'Pi', W, 'full'), [` ${'─'.repeat(48)}`, ' ⛭ Pi', ` ${'─'.repeat(48)}`], 'no time: as before');
 });

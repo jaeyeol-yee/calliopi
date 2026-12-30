@@ -107,3 +107,14 @@ test('clicks go through the transcript like in Pi: header rows are not counted t
   const header = now.findIndex((l, i) => i > row - 6 && l === ' ⛭ Pi');
   assert.equal(click(header)?.handled ?? false, false);
 });
+
+test('message components carry the times the header reads (guards against Pi renaming its fields)', () => {
+  const at = Date.UTC(2026, 11, 2, 8, 42, 15);
+  const a = new AssistantMessageComponent({ role: 'assistant', content: [{ type: 'text', text: 'hi' }], timestamp: at, durationMs: 1234 } as never, false, undefined, undefined, 1, [], 'id1', '2026-12-02T08:42:15.000Z');
+  const view = a as unknown as { timestamp?: unknown; lastMessage?: { timestamp?: unknown; durationMs?: unknown } };
+  assert.equal(view.lastMessage?.timestamp, at);
+  assert.equal(view.lastMessage?.durationMs, 1234);
+  assert.equal(view.timestamp, '2026-12-02T08:42:15.000Z');
+  const u = new UserMessageComponent('hello', undefined, 1, [], 'id2', '2026-12-02T08:42:10.000Z');
+  assert.equal((u as unknown as { timestamp?: unknown }).timestamp, '2026-12-02T08:42:10.000Z');
+});
